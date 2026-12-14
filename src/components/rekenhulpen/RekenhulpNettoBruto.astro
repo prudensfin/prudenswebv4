@@ -1,0 +1,109 @@
+---
+/** Tool "Berekening netto-brutoloon". Berekening in de browser; drietalig. */
+import '../../styles/rekenhulp.css';
+import { ALGEMENE_GRONDSLAGEN } from '../../lib/rekenhulpen/register';
+import type { Taal } from '../../lib/rekenhulpen/taal';
+interface Props { taal?: Taal }
+const { taal = 'nl' } = Astro.props;
+const uid = `nb-${Math.random().toString(36).slice(2, 8)}`;
+const T = {
+  nl: {
+    soort: 'Rekenhulp', titel: 'Berekening netto loon uit bruto loon (en andersom)', intro: 'Bereken het netto maandloon bij een bruto salaris, of het bruto salaris dat nodig is voor een gewenst netto loon.',
+    jaar: 'Belastingjaar', voorlopig: 'voorlopig', richting: 'Berekening', b2n: 'Van bruto naar netto', n2b: 'Van netto naar bruto', bruto: 'Bruto maandloon (€)', netto: 'Gewenst netto maandloon (€)',
+    vg: 'Vakantiegeld (%)', pensioen: 'Pensioenpremie werknemer per maand (€)', korting: 'Loonheffingskorting toepassen (bij één werkgever)',
+    nettoMaand: 'Netto per maand', brutoMaand: 'Bruto per maand', rijen: ['Bruto jaarloon inclusief vakantiegeld', 'Fiscaal jaarloon na pensioenpremie', 'Loonheffing per jaar (indicatief)', 'Netto per jaar', 'Netto vakantiegeld', 'Gemiddelde loonheffing'],
+    disclaimer: 'Uitgangspunten: werknemer jonger dan de AOW-leeftijd, het hele jaar in dienst, zonder bijtelling, bijzondere beloningen of inhoudingen anders dan pensioenpremie. De loonheffing is benaderd met de jaarberekening (box 1, algemene heffingskorting en arbeidskorting); de werkelijke loonstrook volgt de loonbelastingtabellen en kan per maand afwijken. Er worden geen gegevens opgeslagen of verzonden.',
+    vl: '2027: box 1-schijven en heffingskortingen volgens Belastingdienst, Fiscale informatie 2027 (voorlopig).',
+  },
+  en: {
+    soort: 'Calculator', titel: 'Calculate net salary from gross salary (and vice versa)', intro: 'Calculate the net monthly salary for a gross salary, or the gross salary needed for a desired net salary.',
+    jaar: 'Tax year', voorlopig: 'provisional', richting: 'Calculation', b2n: 'From gross to net', n2b: 'From net to gross', bruto: 'Gross monthly salary (€)', netto: 'Desired net monthly salary (€)',
+    vg: 'Holiday allowance (%)', pensioen: 'Employee pension contribution per month (€)', korting: 'Apply the payroll tax credit (with one employer)',
+    nettoMaand: 'Net per month', brutoMaand: 'Gross per month', rijen: ['Gross annual salary including holiday allowance', 'Taxable annual salary after pension contribution', 'Payroll tax per year (indicative)', 'Net per year', 'Net holiday allowance', 'Average payroll tax'],
+    disclaimer: 'Assumptions: employee below state pension age, employed for the full year, without a company car benefit, special remuneration or deductions other than pension contributions. Payroll tax is approximated using the annual calculation (box 1, general tax credit and labour tax credit); the actual payslip follows the payroll tax tables and may differ per month. No data is stored or sent.',
+    vl: '2027: box 1 brackets and tax credits according to the Dutch Tax and Customs Administration, Fiscale informatie 2027 (provisional).',
+  },
+  tr: {
+    soort: 'Hesaplama', titel: 'Brüt ücretten net ücret hesaplama (ve tersi)', intro: 'Bir brüt maaş için net aylık ücreti veya istenen net ücret için gereken brüt maaşı hesaplayın.',
+    jaar: 'Vergi yılı', voorlopig: 'geçici', richting: 'Hesaplama', b2n: 'Brütten nete', n2b: 'Netten brüte', bruto: 'Brüt aylık ücret (€)', netto: 'İstenen net aylık ücret (€)',
+    vg: 'Tatil parası (%)', pensioen: 'Çalışanın aylık emeklilik primi (€)', korting: 'Bordro vergisi indirimini uygula (tek işverende)',
+    nettoMaand: 'Aylık net', brutoMaand: 'Aylık brüt', rijen: ['Tatil parası dahil brüt yıllık ücret', 'Emeklilik primi sonrası vergiye tabi yıllık ücret', 'Yıllık bordro vergisi (gösterge niteliğinde)', 'Yıllık net', 'Net tatil parası', 'Ortalama bordro vergisi'],
+    disclaimer: 'Varsayımlar: emeklilik (AOW) yaşının altında, tüm yıl çalışan, şirket aracı ek geliri, özel ücret ödemeleri veya emeklilik primi dışında kesinti olmayan çalışan. Bordro vergisi yıllık hesaplamayla (kutu 1, genel vergi indirimi ve çalışma vergi indirimi) yaklaşık olarak hesaplanmıştır; gerçek maaş bordrosu bordro vergisi tablolarına göre yapılır ve aydan aya farklılık gösterebilir. Hiçbir veri saklanmaz veya gönderilmez.',
+    vl: '2027: Hollanda Vergi İdaresi, Fiscale informatie 2027’ye göre kutu 1 dilimleri ve vergi indirimleri (geçici).',
+  },
+}[taal];
+---
+
+<section class="rekenhulp" data-rekenhulp="netto-bruto" data-taal={taal} data-l-netto={T.nettoMaand} data-l-bruto={T.brutoMaand} aria-labelledby={`${uid}-titel`}>
+  <div class="rekenhulp__kop">
+    <p class="rekenhulp__soort">{T.soort}</p>
+    <h3 id={`${uid}-titel`} class="rekenhulp__titel">{T.titel}</h3>
+    <p class="rh-inleiding">{T.intro}</p>
+  </div>
+
+  <fieldset class="rekenhulp__jaren">
+    <legend class="sr-only">{T.jaar}</legend>
+    <label><input type="radio" name={`${uid}-jaar`} value="2026" /><span>2026</span></label>
+    <label><input type="radio" name={`${uid}-jaar`} value="2027" checked /><span>2027 <small>({T.voorlopig})</small></span></label>
+  </fieldset>
+
+  <div class="rekenhulp__invoer">
+    <fieldset class="rh-keuze">
+      <legend>{T.richting}</legend>
+      <label><input type="radio" name={`${uid}-richting`} value="b2n" checked /> {T.b2n}</label>
+      <label><input type="radio" name={`${uid}-richting`} value="n2b" /> {T.n2b}</label>
+    </fieldset>
+    <div class="rh-raster">
+      <div class="rh-veld rh-veld--klein" data-veld="bruto"><label for={`${uid}-b`}>{T.bruto}</label><input type="number" id={`${uid}-b`} data-in="bruto" min="0" step="50" value="4000" inputmode="numeric" /></div>
+      <div class="rh-veld rh-veld--klein" data-veld="netto" hidden><label for={`${uid}-n`}>{T.netto}</label><input type="number" id={`${uid}-n`} data-in="netto" min="0" step="50" value="3000" inputmode="numeric" /></div>
+      <div class="rh-veld rh-veld--klein"><label for={`${uid}-v`}>{T.vg}</label><input type="number" id={`${uid}-v`} data-in="vg" min="0" max="20" step="0.5" value="8" inputmode="decimal" /></div>
+      <div class="rh-veld rh-veld--klein"><label for={`${uid}-p`}>{T.pensioen}</label><input type="number" id={`${uid}-p`} data-in="pensioen" min="0" step="10" value="0" inputmode="numeric" /></div>
+    </div>
+    <fieldset class="rh-keuze"><label><input type="checkbox" data-in="korting" checked /> {T.korting}</label></fieldset>
+  </div>
+
+  <div class="rekenhulp__uitkomst" aria-live="polite">
+    <p class="rh-kern__label" data-uit="kernlabel"></p>
+    <p class="rh-kern__bedrag" data-uit="kern"></p>
+    <table class="rh-tabel">
+      <tbody>{T.rijen.map((r, i) => <tr class={i === 3 ? 'rh-tabel__nadruk' : ''}><th scope="row">{r}</th><td data-uit={`r${i}`}></td></tr>)}</tbody>
+    </table>
+  </div>
+
+  <p class="rekenhulp__disclaimer">{ALGEMENE_GRONDSLAGEN[taal]} {T.disclaimer}</p>
+  <p class="rh-voorlopig" data-uit="voorlopig" hidden>{T.vl}</p>
+</section>
+
+<style>
+  .rekenhulp [data-veld][hidden] { display: none; }
+</style>
+
+<script>
+  import { nettoLoon, brutoVoorNetto } from '../../lib/rekenhulpen/loon-vermogen';
+  import type { Jaar } from '../../lib/rekenhulpen/personeel-fiscaal';
+  import { euro, pct, type Taal } from '../../lib/rekenhulpen/taal';
+
+  document.querySelectorAll<HTMLElement>('[data-rekenhulp="netto-bruto"]').forEach((el) => {
+    const taal = (el.dataset.taal ?? 'nl') as Taal;
+    const e0 = (n: number) => euro(taal, n, 0);
+    const inp = (k: string) => el.querySelector<HTMLInputElement>(`[data-in="${k}"]`)!;
+    const num = (k: string) => Math.max(0, Number(String(inp(k).value).replace(',', '.')) || 0);
+    const zet = (k: string, v: string) => (el.querySelector<HTMLElement>(`[data-uit="${k}"]`)!.textContent = v);
+    function update() {
+      const jaar = Number(el.querySelector<HTMLInputElement>('input[name$="-jaar"]:checked')!.value) as Jaar;
+      const n2b = el.querySelector<HTMLInputElement>('input[name$="-richting"]:checked')!.value === 'n2b';
+      el.querySelector<HTMLElement>('[data-veld="bruto"]')!.hidden = n2b;
+      el.querySelector<HTMLElement>('[data-veld="netto"]')!.hidden = !n2b;
+      const basis = { jaar, vakantiegeld: num('vg') / 100, pensioen: num('pensioen'), korting: inp('korting').checked };
+      const bruto = n2b ? brutoVoorNetto({ ...basis, netto: num('netto') }) : num('bruto');
+      const u = nettoLoon({ ...basis, bruto });
+      zet('kernlabel', n2b ? el.dataset.lBruto ?? '' : el.dataset.lNetto ?? '');
+      zet('kern', n2b ? e0(bruto) : e0(u.nettoMaand));
+      [u.jaarloon, u.fiscaalLoon, u.belastingJaar, u.nettoJaar, u.nettoVakantiegeld].forEach((v, i) => zet(`r${i}`, e0(v)));
+      zet('r5', pct(taal, u.gemiddeld, 1));
+      el.querySelector<HTMLElement>('[data-uit="voorlopig"]')!.hidden = jaar !== 2027;
+    }
+    el.querySelectorAll('input').forEach((i) => i.addEventListener('input', update));
+    update();
+  });
+</script>

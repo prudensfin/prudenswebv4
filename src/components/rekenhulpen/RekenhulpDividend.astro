@@ -1,0 +1,146 @@
+---
+/** Rekenhulp "Dividend- en vermogenscalculator" (holdingstructuur). Berekening in de browser. */
+import '../../styles/rekenhulp.css';
+import { ALGEMENE_GRONDSLAGEN } from '../../lib/rekenhulpen/register';
+import type { Taal } from '../../lib/rekenhulpen/taal';
+interface Props { taal?: Taal }
+const { taal = 'nl' } = Astro.props;
+const uid = `dv-${Math.random().toString(36).slice(2, 8)}`;
+const T = {
+  nl: {
+    soort: 'Rekenhulp', titel: 'Berekening dividend en belasting bij een holding', intro: 'Van winst in de werkmaatschappij naar vermogen in de holding en netto dividend in privé.',
+    jaar: 'Belastingjaar', voorlopig: 'voorlopig', winst: 'Fiscale winst werkmaatschappij', pct: 'Deel van de winst na Vpb dat naar privé wordt uitgekeerd', schaal: ['0%', '50%', '100%'],
+    vpb: 'Vennootschapsbelasting:', holding: 'Dividend aan de holding (deelnemingsvrijstelling, geen extra Vpb)', bruto: 'Bruto dividend naar privé:', box2: 'box 2:',
+    behouden: 'Behouden in de holding', vennootschap: 'Vermogen in de vennootschap', netto: 'Netto dividend privé', nettoPrive: 'Netto privévermogen',
+    legenda: ['Vermogen in de holding', 'Netto dividend privé', 'Vennootschapsbelasting', 'Box 2-belasting'], samenvatting: 'Samenvatting',
+    druk: 'Totale directe belastingdruk over de winst', latent: 'Uitgestelde box 2-heffing over het behouden vermogen bij latere uitkering (indicatief)', uitstel: 'Belastinguitstel',
+    disclaimer: 'Uitgaande van een kwalificerende deelneming, uitkering van de volledige winst na Vpb aan de holding en één particuliere aandeelhouder zonder ander box 2-inkomen. Niet meegenomen: kosten, heffingskortingen, fiscale partnerverdeling en de uitkeringstoets. Het behouden vermogen is geen privévermogen; bij latere uitkering is box 2 verschuldigd. Er worden geen gegevens opgeslagen of verzonden.',
+    vl: '2027: box 2-tarieven 23,5% en 29% volgens de novelle box 3, Kamerstuk 37 053 (voorlopig, nog niet definitief vastgesteld).',
+  },
+  en: {
+    soort: 'Calculator', titel: 'Calculate dividends and tax in a holding structure', intro: 'From profit in the operating company to capital in the holding company and net dividend in private hands.',
+    jaar: 'Tax year', voorlopig: 'provisional', winst: 'Taxable profit of the operating company', pct: 'Share of profit after corporate income tax distributed privately', schaal: ['0%', '50%', '100%'],
+    vpb: 'Corporate income tax:', holding: 'Dividend to the holding company (participation exemption, no additional corporate income tax)', bruto: 'Gross dividend paid privately:', box2: 'box 2:',
+    behouden: 'Retained in the holding company', vennootschap: 'Capital in the company', netto: 'Net private dividend', nettoPrive: 'Net private assets',
+    legenda: ['Capital in the holding company', 'Net private dividend', 'Corporate income tax', 'Box 2 tax'], samenvatting: 'Summary',
+    druk: 'Total direct tax burden on the profit', latent: 'Deferred box 2 tax on retained capital on later distribution (indicative)', uitstel: 'Tax deferral',
+    disclaimer: 'Assumes a qualifying participation, distribution of the full profit after corporate income tax to the holding company and one individual shareholder with no other box 2 income. Not included: costs, tax credits, allocation between tax partners and the distribution test. Retained capital is not private wealth; box 2 tax is payable on a later distribution. No data is stored or sent.',
+    vl: '2027: box 2 rates of 23.5% and 29% under the box 3 amending bill (novelle), parliamentary paper 37 053 (provisional, not yet final).',
+  },
+  tr: {
+    soort: 'Hesaplama', titel: 'Holding yapısında temettü ve vergi hesaplama', intro: 'İşletme şirketindeki kârdan holdingdeki sermayeye ve şahsi net temettüye.',
+    jaar: 'Vergi yılı', voorlopig: 'geçici', winst: 'İşletme şirketinin mali kârı', pct: 'Kurumlar vergisi sonrası kârın şahsa dağıtılan kısmı', schaal: ['%0', '%50', '%100'],
+    vpb: 'Kurumlar vergisi:', holding: 'Holdinge temettü (iştirak muafiyeti, ek kurumlar vergisi yok)', bruto: 'Şahsa brüt temettü:', box2: 'kutu 2:',
+    behouden: 'Holdingde tutulan', vennootschap: 'Şirketteki sermaye', netto: 'Şahsi net temettü', nettoPrive: 'Net şahsi varlık',
+    legenda: ['Holdingdeki sermaye', 'Şahsi net temettü', 'Kurumlar vergisi', 'Kutu 2 vergisi'], samenvatting: 'Özet',
+    druk: 'Kâr üzerindeki toplam doğrudan vergi yükü', latent: 'Tutulan sermaye ileride dağıtıldığında ertelenmiş kutu 2 vergisi (gösterge niteliğinde)', uitstel: 'Vergi ertelemesi',
+    disclaimer: 'Nitelikli bir iştirak, kurumlar vergisi sonrası kârın tamamının holdinge dağıtılması ve başka kutu 2 geliri olmayan tek bir gerçek kişi pay sahibi varsayılmıştır. Dikkate alınmayanlar: giderler, vergi indirimleri, vergisel eşler arası paylaşım ve dağıtım testi. Tutulan sermaye şahsi varlık değildir; ileride dağıtıldığında kutu 2 vergisi ödenir. Hiçbir veri saklanmaz veya gönderilmez.',
+    vl: '2027: kutu 3 değişiklik tasarısına (novelle), Meclis belgesi 37 053, göre kutu 2 oranları %23,5 ve %29 (geçici, henüz kesinleşmedi).',
+  },
+}[taal];
+const legenda = ['rh-k-vennootschap', 'rh-k-prive', 'rh-k-belasting', 'rh-k-box2'].map((k, i) => [k, T.legenda[i]]);
+---
+
+<section class="rekenhulp" data-rekenhulp="dividend" data-taal={taal} aria-labelledby={`${uid}-titel`}>
+  <div class="rekenhulp__kop">
+    <p class="rekenhulp__soort">{T.soort}</p>
+    <h3 id={`${uid}-titel`} class="rekenhulp__titel">{T.titel}</h3>
+    <p class="rh-inleiding">{T.intro}</p>
+  </div>
+
+  <fieldset class="rekenhulp__jaren">
+    <legend class="sr-only">{T.jaar}</legend>
+    <label><input type="radio" name={`${uid}-jaar`} value="2026" checked /><span>2026</span></label>
+    <label><input type="radio" name={`${uid}-jaar`} value="2027" /><span>2027 <small>({T.voorlopig})</small></span></label>
+  </fieldset>
+
+  <div class="rekenhulp__invoer">
+    <div class="rh-veld">
+      <label for={`${uid}-w`}>{T.winst}</label>
+      <output for={`${uid}-w`} class="rh-veld__waarde rh-veld__waarde--groot" data-uit="winst"></output>
+      <input type="range" id={`${uid}-w`} data-in="winst" min="0" max="1000000" step="5000" value="200000" />
+    </div>
+    <div class="rh-veld">
+      <label for={`${uid}-p`}>{T.pct}</label>
+      <output for={`${uid}-p`} class="rh-veld__waarde" data-uit="pct"></output>
+      <input type="range" id={`${uid}-p`} data-in="pct" min="0" max="100" step="5" value="25" />
+      <div class="rh-veld__schaal" aria-hidden="true">{T.schaal.map((s) => <span>{s}</span>)}</div>
+    </div>
+  </div>
+
+  <div class="rekenhulp__uitkomst" aria-live="polite">
+    <div class="rh-stroom">
+      <div class="rh-stroom__stap"><span>{T.winst}</span><strong data-uit="w2"></strong></div>
+      <div class="rh-stroom__af">{T.vpb} <span data-uit="vpb"></span></div>
+      <div class="rh-stroom__stap"><span>{T.holding}</span><strong data-uit="holding"></strong></div>
+      <div class="rh-stroom__af">{T.bruto} <span data-uit="bruto"></span> · {T.box2} <span data-uit="box2"></span></div>
+    </div>
+
+    <div class="rh-vergelijk">
+      <div>
+        <p class="rh-kern__label">{T.behouden}</p>
+        <p class="rh-kern__bedrag" data-uit="behouden"></p>
+        <span class="rh-soort rh-soort--vennootschap">{T.vennootschap}</span>
+      </div>
+      <div>
+        <p class="rh-kern__label">{T.netto}</p>
+        <p class="rh-kern__bedrag rh-kern__bedrag--zacht" data-uit="netto"></p>
+        <span class="rh-soort rh-soort--prive">{T.nettoPrive}</span>
+      </div>
+    </div>
+
+    <div class="rh-stapel" aria-hidden="true">
+      {legenda.map(([k], i) => <span class={k} data-stapel={i} />)}
+    </div>
+    <ul class="rh-legenda" aria-hidden="true">
+      {legenda.map(([k, l]) => <li><i class={k} />{l}</li>)}
+    </ul>
+
+    <table class="rh-tabel">
+      <caption class="sr-only">{T.samenvatting}</caption>
+      <tbody>
+        <tr><th scope="row">{T.druk}</th><td data-uit="druk"></td></tr>
+        <tr><th scope="row">{T.latent} <span class="rh-soort rh-soort--uitstel">{T.uitstel}</span></th><td data-uit="latent"></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="rekenhulp__disclaimer">
+    {ALGEMENE_GRONDSLAGEN[taal]} {T.disclaimer}
+  </p>
+  <p class="rh-voorlopig" data-uit="voorlopig" hidden>{T.vl}</p>
+</section>
+
+<script>
+  import { dividendroute, box2, type Jaar } from '../../lib/rekenhulpen/holding';
+  import { euro as euroT, pct, pctGetal, type Taal } from '../../lib/rekenhulpen/taal';
+  document.querySelectorAll<HTMLElement>('[data-rekenhulp="dividend"]').forEach((el) => {
+    const taal = (el.dataset.taal ?? 'nl') as Taal;
+    const euro = (n: number) => euroT(taal, n, 0);
+    const inp = (k: string) => el.querySelector<HTMLInputElement>(`[data-in="${k}"]`)!;
+    const zet = (k: string, v: string) => el.querySelectorAll<HTMLElement>(`[data-uit="${k}"]`).forEach((n) => (n.textContent = v));
+    const vul = (i: HTMLInputElement) => i.style.setProperty('--vul', `${((+i.value - +i.min) / (+i.max - +i.min)) * 100}%`);
+    function update() {
+      const jaar = Number(el.querySelector<HTMLInputElement>('input[name$="-jaar"]:checked')!.value) as Jaar;
+      const u = dividendroute(+inp('winst').value, +inp('pct').value / 100, jaar);
+      [inp('winst'), inp('pct')].forEach(vul);
+      zet('winst', euro(u.winst));
+      zet('pct', pctGetal(taal, +inp('pct').value, 0));
+      zet('w2', euro(u.winst));
+      zet('vpb', `– ${euro(u.vpb)}`);
+      zet('holding', euro(u.naarHolding));
+      zet('bruto', euro(u.brutoDividend));
+      zet('box2', `– ${euro(u.box2)}`);
+      zet('behouden', euro(u.behouden));
+      zet('netto', euro(u.nettoDividend));
+      zet('druk', pct(taal, u.druk, 2));
+      zet('latent', euro(box2(u.behouden, jaar)));
+      const delen = [u.behouden, u.nettoDividend, u.vpb, u.box2];
+      const som = delen.reduce((s, x) => s + x, 0) || 1;
+      delen.forEach((d, i) => (el.querySelector<HTMLElement>(`[data-stapel="${i}"]`)!.style.width = `${(d / som) * 100}%`));
+      el.querySelector<HTMLElement>('[data-uit="voorlopig"]')!.hidden = jaar !== 2027;
+    }
+    el.querySelectorAll('input').forEach((i) => i.addEventListener('input', update));
+    update();
+  });
+</script>

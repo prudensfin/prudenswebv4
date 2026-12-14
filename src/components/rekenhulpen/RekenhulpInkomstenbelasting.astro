@@ -1,0 +1,138 @@
+---
+/** Tool "Berekening inkomstenbelasting box 1". Berekening in de browser; drietalig. */
+import '../../styles/rekenhulp.css';
+import { ALGEMENE_GRONDSLAGEN } from '../../lib/rekenhulpen/register';
+import type { Taal } from '../../lib/rekenhulpen/taal';
+interface Props { taal?: Taal }
+const { taal = 'nl' } = Astro.props;
+const uid = `ib-${Math.random().toString(36).slice(2, 8)}`;
+const T = {
+  nl: {
+    soort: 'Rekenhulp', titel: 'Berekening inkomstenbelasting box 1', intro: 'Bereken de inkomstenbelasting en premie volksverzekeringen over uw inkomen uit werk en woning, na algemene heffingskorting en arbeidskorting.',
+    jaar: 'Belastingjaar', voorlopig: 'voorlopig', arbeid: 'Inkomen uit werk per jaar (loon of winst uit onderneming)', overig: 'Overig box 1-inkomen (€), bijvoorbeeld een uitkering of resultaat uit overige werkzaamheden', aftrek: 'Aftrekposten in box 1 (€), bijvoorbeeld hypotheekrente of persoonsgebonden aftrek',
+    teBetalen: 'Inkomstenbelasting na heffingskortingen', gemiddeld: 'Gemiddeld tarief over het bruto inkomen', marginaal: 'Tarief over een extra euro loon (inclusief afbouw heffingskortingen)',
+    caption: 'Berekening per schijf', kol: ['Schijf', 'Tarief', 'Inkomen', 'Belasting'], schijf: (n: number) => `Schijf ${n}`,
+    belastbaar: 'Belastbaar inkomen box 1', heffing: 'Belasting volgens de schijven', aanpassing: 'Tariefsaanpassing aftrekposten', ahk: 'Algemene heffingskorting', ak: 'Arbeidskorting', totaal: 'Te betalen inkomstenbelasting',
+    disclaimer: 'Uitgangspunten: belastingplichtige jonger dan de AOW-leeftijd, het hele jaar in Nederland woonachtig, geen fiscale partner. Niet meegenomen: box 2 en box 3, de inkomensafhankelijke bijdrage Zvw, overige heffingskortingen, ondernemersaftrek en mkb-winstvrijstelling (vul bij winst het bedrag ná deze aftrekposten in), toeslagen en ingehouden loonheffing. Er worden geen gegevens opgeslagen of verzonden.',
+    vl: '2027: box 1-schijven en heffingskortingen volgens Belastingdienst, Fiscale informatie 2027 (voorlopig).',
+  },
+  en: {
+    soort: 'Calculator', titel: 'Calculate income tax (box 1)', intro: 'Calculate income tax and national insurance contributions on your income from work and home, after the general tax credit and the labour tax credit.',
+    jaar: 'Tax year', voorlopig: 'provisional', arbeid: 'Income from work per year (salary or business profit)', overig: 'Other box 1 income (€), for example benefits or income from other activities', aftrek: 'Box 1 deductions (€), for example mortgage interest or personal deductions',
+    teBetalen: 'Income tax after tax credits', gemiddeld: 'Average rate on gross income', marginaal: 'Rate on an extra euro of salary (including phase-out of tax credits)',
+    caption: 'Calculation per bracket', kol: ['Bracket', 'Rate', 'Income', 'Tax'], schijf: (n: number) => `Bracket ${n}`,
+    belastbaar: 'Taxable income box 1', heffing: 'Tax according to the brackets', aanpassing: 'Rate adjustment for deductions', ahk: 'General tax credit', ak: 'Labour tax credit', totaal: 'Income tax payable',
+    disclaimer: 'Assumptions: taxpayer below state pension age, resident in the Netherlands for the full year, no tax partner. Not included: box 2 and box 3, the income-related Zvw contribution, other tax credits, entrepreneur deductions and the SME profit exemption (for profit, enter the amount after these deductions), benefits and payroll tax withheld. No data is stored or sent.',
+    vl: '2027: box 1 brackets and tax credits according to the Dutch Tax and Customs Administration, Fiscale informatie 2027 (provisional).',
+  },
+  tr: {
+    soort: 'Hesaplama', titel: 'Gelir vergisi hesaplama (kutu 1)', intro: 'Çalışma ve konut gelirinizden, genel vergi indirimi ve çalışma vergi indirimi sonrası gelir vergisini ve ulusal sigorta primlerini hesaplayın.',
+    jaar: 'Vergi yılı', voorlopig: 'geçici', arbeid: 'Yıllık çalışma geliri (ücret veya işletme kârı)', overig: 'Diğer kutu 1 geliri (€), örneğin bir ödenek veya diğer faaliyetlerden gelir', aftrek: 'Kutu 1 indirimleri (€), örneğin ipotek faizi veya kişisel indirimler',
+    teBetalen: 'Vergi indirimleri sonrası gelir vergisi', gemiddeld: 'Brüt gelir üzerindeki ortalama oran', marginaal: 'Ek bir avro ücret üzerindeki oran (vergi indirimlerinin azalması dahil)',
+    caption: 'Dilime göre hesaplama', kol: ['Dilim', 'Oran', 'Gelir', 'Vergi'], schijf: (n: number) => `${n}. dilim`,
+    belastbaar: 'Vergiye tabi kutu 1 geliri', heffing: 'Dilimlere göre vergi', aanpassing: 'İndirimler için oran düzeltmesi', ahk: 'Genel vergi indirimi', ak: 'Çalışma vergi indirimi', totaal: 'Ödenecek gelir vergisi',
+    disclaimer: 'Varsayımlar: emeklilik (AOW) yaşının altında, tüm yıl Hollanda’da ikamet eden ve vergisel eşi olmayan mükellef. Dikkate alınmayanlar: kutu 2 ve kutu 3, gelire bağlı Zvw katkısı, diğer vergi indirimleri, girişimci indirimleri ve KOBİ kâr muafiyeti (kâr için bu indirimler sonrası tutarı girin), sosyal yardımlar ve kesilen bordro vergisi. Hiçbir veri saklanmaz veya gönderilmez.',
+    vl: '2027: Hollanda Vergi İdaresi, Fiscale informatie 2027’ye göre kutu 1 dilimleri ve vergi indirimleri (geçici).',
+  },
+}[taal];
+---
+
+<section class="rekenhulp" data-rekenhulp="inkomstenbelasting" data-taal={taal} data-schijfnamen={JSON.stringify([1, 2, 3].map((n) => T.schijf(n)))} aria-labelledby={`${uid}-titel`}>
+  <div class="rekenhulp__kop">
+    <p class="rekenhulp__soort">{T.soort}</p>
+    <h3 id={`${uid}-titel`} class="rekenhulp__titel">{T.titel}</h3>
+    <p class="rh-inleiding">{T.intro}</p>
+  </div>
+
+  <fieldset class="rekenhulp__jaren">
+    <legend class="sr-only">{T.jaar}</legend>
+    <label><input type="radio" name={`${uid}-jaar`} value="2026" checked /><span>2026</span></label>
+    <label><input type="radio" name={`${uid}-jaar`} value="2027" /><span>2027 <small>({T.voorlopig})</small></span></label>
+  </fieldset>
+
+  <div class="rekenhulp__invoer">
+    <div class="rh-veld">
+      <label for={`${uid}-a`}>{T.arbeid}</label>
+      <output for={`${uid}-a`} class="rh-veld__waarde rh-veld__waarde--groot" data-uit="arbeid"></output>
+      <input type="range" id={`${uid}-a`} data-in="arbeid" min="0" max="250000" step="1000" value="60000" />
+    </div>
+    <div class="rh-raster">
+      <div class="rh-veld rh-veld--klein">
+        <label for={`${uid}-o`}>{T.overig}</label>
+        <input type="number" id={`${uid}-o`} data-in="overig" step="500" value="0" inputmode="numeric" />
+      </div>
+      <div class="rh-veld rh-veld--klein">
+        <label for={`${uid}-d`}>{T.aftrek}</label>
+        <input type="number" id={`${uid}-d`} data-in="aftrek" min="0" step="500" value="0" inputmode="numeric" />
+      </div>
+    </div>
+  </div>
+
+  <div class="rekenhulp__uitkomst" aria-live="polite">
+    <p class="rh-kern__label">{T.teBetalen}</p>
+    <p class="rh-kern__bedrag" data-uit="teBetalen"></p>
+    <div class="rh-vergelijk">
+      <div><p class="rh-kern__label">{T.gemiddeld}</p><p class="rh-kern__bedrag rh-kern__bedrag--zacht" data-uit="gemiddeld"></p></div>
+      <div><p class="rh-kern__label">{T.marginaal}</p><p class="rh-kern__bedrag rh-kern__bedrag--zacht" data-uit="marginaal"></p></div>
+    </div>
+    <table class="rh-tabel">
+      <caption class="sr-only">{T.caption}</caption>
+      <thead><tr>{T.kol.map((k) => <th scope="col">{k}</th>)}</tr></thead>
+      <tbody data-uit="schijven"></tbody>
+    </table>
+    <table class="rh-tabel">
+      <tbody>
+        <tr><th scope="row">{T.belastbaar}</th><td data-uit="belastbaar"></td></tr>
+        <tr><th scope="row">{T.heffing}</th><td data-uit="heffing"></td></tr>
+        <tr data-rij="aanpassing" hidden><th scope="row">{T.aanpassing}</th><td data-uit="aanpassing"></td></tr>
+        <tr><th scope="row">{T.ahk}</th><td data-uit="ahk"></td></tr>
+        <tr><th scope="row">{T.ak}</th><td data-uit="ak"></td></tr>
+        <tr class="rh-tabel__nadruk"><th scope="row">{T.totaal}</th><td data-uit="totaal"></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="rekenhulp__disclaimer">{ALGEMENE_GRONDSLAGEN[taal]} {T.disclaimer}</p>
+  <p class="rh-voorlopig" data-uit="voorlopig" hidden>{T.vl}</p>
+</section>
+
+<script>
+  import { inkomstenbelasting, type Jaar } from '../../lib/rekenhulpen/personeel-fiscaal';
+  import { euro, pct, type Taal } from '../../lib/rekenhulpen/taal';
+
+  document.querySelectorAll<HTMLElement>('[data-rekenhulp="inkomstenbelasting"]').forEach((el) => {
+    const taal = (el.dataset.taal ?? 'nl') as Taal;
+    const namen: string[] = JSON.parse(el.dataset.schijfnamen ?? '[]');
+    const e0 = (n: number) => euro(taal, n, 0);
+    const inp = (k: string) => el.querySelector<HTMLInputElement>(`[data-in="${k}"]`)!;
+    const zet = (k: string, v: string) => (el.querySelector<HTMLElement>(`[data-uit="${k}"]`)!.textContent = v);
+    const num = (k: string) => Number(String(inp(k).value).replace(',', '.')) || 0;
+    function update() {
+      const jaar = Number(el.querySelector<HTMLInputElement>('input[name$="-jaar"]:checked')!.value) as Jaar;
+      const r = inp('arbeid');
+      r.style.setProperty('--vul', `${((+r.value - +r.min) / (+r.max - +r.min)) * 100}%`);
+      const u = inkomstenbelasting({ jaar, arbeid: +r.value, overig: num('overig'), aftrek: Math.max(0, num('aftrek')) });
+      zet('arbeid', e0(+r.value));
+      zet('teBetalen', e0(u.teBetalen));
+      zet('gemiddeld', pct(taal, u.gemiddeld, 1));
+      zet('marginaal', pct(taal, u.marginaal, 1));
+      el.querySelector('[data-uit="schijven"]')!.innerHTML = u.schijven
+        .map((s, i) => `<tr><th scope="row">${namen[i]} <span class="tn-sub">${e0(s.van)} – ${s.tot === null ? '…' : e0(s.tot)}</span></th><td>${pct(taal, s.tarief, 2)}</td><td>${e0(s.inkomen)}</td><td>${e0(s.belasting)}</td></tr>`)
+        .join('');
+      zet('belastbaar', e0(u.belastbaar));
+      zet('heffing', e0(u.heffing));
+      el.querySelector<HTMLElement>('[data-rij="aanpassing"]')!.hidden = u.tariefsaanpassing <= 0;
+      zet('aanpassing', '+ ' + e0(u.tariefsaanpassing));
+      zet('ahk', '– ' + e0(u.ahk));
+      zet('ak', '– ' + e0(u.ak));
+      zet('totaal', e0(u.teBetalen));
+      el.querySelector<HTMLElement>('[data-uit="voorlopig"]')!.hidden = jaar !== 2027;
+    }
+    el.querySelectorAll('input').forEach((i) => i.addEventListener('input', update));
+    update();
+  });
+</script>
+
+<style>
+  .rekenhulp :global(.tn-sub) { display: block; font-size: 0.82rem; font-weight: 400; color: var(--tekst-3); }
+</style>

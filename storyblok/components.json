@@ -1,0 +1,240 @@
+{
+  "components": [
+    {
+      "name": "article",
+      "display_name": "Kennisbankartikel",
+      "is_root": true,
+      "is_nestable": false,
+      "preview_field": "title",
+      "schema": {
+        "title": {
+          "type": "text",
+          "pos": 0,
+          "required": true,
+          "display_name": "Titel",
+          "max_length": 120
+        },
+        "subtitle": {
+          "type": "text",
+          "display_name": "Ondertitel (cursief onder de kop)",
+          "max_length": 200,
+          "pos": 1
+        },
+        "description": {
+          "type": "textarea",
+          "pos": 2,
+          "required": true,
+          "display_name": "Beschrijving (zoekmachines en overzicht, twee à drie zinnen)",
+          "max_length": 400
+        },
+        "summary": {
+          "type": "textarea",
+          "required": true,
+          "display_name": "In het kort (kernpunten)",
+          "description": "Eén kernpunt per regel, 5 tot 8 punten, samen 80 tot 120 woorden. Verschijnt als lichtgroen blok direct onder de introductie.",
+          "pos": 3
+        },
+        "date": {
+          "type": "datetime",
+          "pos": 4,
+          "required": true,
+          "display_name": "Publicatiedatum",
+          "disable_time": true
+        },
+        "updated": {
+          "type": "datetime",
+          "pos": 5,
+          "display_name": "Laatst bijgewerkt",
+          "disable_time": true
+        },
+        "category": {
+          "type": "option",
+          "pos": 6,
+          "required": true,
+          "display_name": "Onderwerp",
+          "options": [
+            {
+              "name": "Starten",
+              "value": "starten"
+            },
+            {
+              "name": "Belastingen",
+              "value": "belastingen"
+            },
+            {
+              "name": "Btw",
+              "value": "btw"
+            },
+            {
+              "name": "Jaarrekening",
+              "value": "jaarrekening"
+            },
+            {
+              "name": "Personeel en salarisadministratie",
+              "value": "personeel"
+            },
+            {
+              "name": "Internationaal ondernemen",
+              "value": "internationaal"
+            }
+          ]
+        },
+        "category_label": {
+          "type": "text",
+          "display_name": "Categorie (weergave onderaan)",
+          "description": "Bijvoorbeeld: Btw | Internationale fiscaliteit. Leeg = naam van het onderwerp.",
+          "pos": 7
+        },
+        "related_categories": {
+          "type": "text",
+          "display_name": "Gerelateerde categorieën (optioneel)",
+          "description": "Komma-gescheiden, bv. Fiscaliteit, Fusies & Overnames.",
+          "pos": 8
+        },
+        "topics": {
+          "type": "text",
+          "display_name": "Onderwerpen (tags)",
+          "description": "Komma-gescheiden, bv. E-commerce, OSS, IOSS.",
+          "pos": 9
+        },
+        "services": {
+          "type": "options",
+          "pos": 10,
+          "display_name": "Bij welke diensten tonen",
+          "options": [
+            {
+              "name": "Boekhouding",
+              "value": "boekhouding"
+            },
+            {
+              "name": "Accountancy",
+              "value": "accountancy"
+            },
+            {
+              "name": "Belastingen",
+              "value": "belastingen"
+            },
+            {
+              "name": "Salarisadministratie",
+              "value": "salarisadministratie"
+            },
+            {
+              "name": "Oprichten en B.V.",
+              "value": "oprichten"
+            },
+            {
+              "name": "Internationaal ondernemen",
+              "value": "internationaal"
+            }
+          ]
+        },
+        "sectors": {
+          "type": "options",
+          "pos": 11,
+          "display_name": "Bij welke sectoren tonen",
+          "options": [
+            {
+              "name": "B2B-bedrijven",
+              "value": "b2b"
+            },
+            {
+              "name": "E-commerce",
+              "value": "ecommerce"
+            },
+            {
+              "name": "Scheepvaart",
+              "value": "scheepvaart"
+            },
+            {
+              "name": "Online diensten",
+              "value": "online"
+            },
+            {
+              "name": "Software en technologie",
+              "value": "software"
+            },
+            {
+              "name": "Import en export",
+              "value": "import-export"
+            },
+            {
+              "name": "Logistiek",
+              "value": "logistiek"
+            },
+            {
+              "name": "Holdings en vastgoed",
+              "value": "holdings"
+            },
+            {
+              "name": "Reclame en media",
+              "value": "media"
+            }
+          ]
+        },
+        "author": {
+          "type": "text",
+          "pos": 12,
+          "display_name": "Auteur",
+          "default_value": "Prudens"
+        },
+        "disclaimer": {
+          "type": "textarea",
+          "display_name": "Disclaimer",
+          "description": "Leeg = standaarddisclaimer.",
+          "pos": 13
+        },
+        "body": {
+          "type": "markdown",
+          "pos": 14,
+          "required": true,
+          "display_name": "Tekst",
+          "rich_markdown": true,
+          "description": "Begin tussenkoppen met ##. Markeer te controleren bedragen met <mark class=\"te-controleren\">controleren</mark>."
+        },
+        "checklist_title": {
+          "type": "text",
+          "display_name": "Titel checklist (optioneel)",
+          "pos": 15
+        },
+        "checklist": {
+          "type": "textarea",
+          "display_name": "Checklist (optioneel)",
+          "description": "Eén punt per regel. Verschijnt als afvinkbare en afdrukbare lijst onderaan het artikel.",
+          "pos": 16
+        },
+        "related": {
+          "type": "textarea",
+          "display_name": "Gerelateerde artikelen (optioneel)",
+          "description": "Slugs van artikelen, één per regel (bv. holdingstructuur). Leeg of minder dan 4 = automatisch aangevuld op onderwerp.",
+          "pos": 17
+        },
+        "sources": {
+          "type": "textarea",
+          "display_name": "Bronnen",
+          "description": "Eén bron per regel: Instantie | Titel | https://link (instantie en link optioneel; zonder link verschijnt de bron als tekst).",
+          "pos": 18
+        },
+        "seo_title": {
+          "type": "text",
+          "display_name": "SEO-titel (optioneel)",
+          "max_length": 70,
+          "description": "Titel in Google en ChatGPT-zoekresultaten. Leeg = gewone titel.",
+          "pos": 19
+        },
+        "seo_description": {
+          "type": "textarea",
+          "display_name": "Metabeschrijving (optioneel)",
+          "max_length": 160,
+          "description": "Tekst onder de titel in zoekresultaten, max. ca. 155 tekens. Leeg = beschrijving.",
+          "pos": 20
+        },
+        "translation_key": {
+          "type": "text",
+          "display_name": "Vertaalsleutel (optioneel)",
+          "description": "Zelfde sleutel bij de NL-, EN- en TR-versie van één artikel koppelt de vertalingen.",
+          "pos": 21
+        }
+      }
+    }
+  ]
+}

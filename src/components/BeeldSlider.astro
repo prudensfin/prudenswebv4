@@ -1,0 +1,418 @@
+---
+/**
+ * Beeldslider bovenaan de homepage: foto over de volle breedte, per dia één slogan
+ * en een rustige link om verder te lezen.
+ *
+ * Toegankelijk volgens het WAI-ARIA carousel-patroon: pauzeknop, pijlen en stippen,
+ * pijltjestoetsen, pauze bij hover en focus, geen automatisch afspelen bij
+ * "beperkte beweging". Zonder JavaScript staat alleen de eerste dia in beeld.
+ */
+import { images } from '../config/site';
+import { t, pathFor, type Lang } from '../i18n';
+import type { SlideTarget } from '../i18n/types';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const c = t(lang);
+const slides = c.home.slides;
+const s = c.home.slider;
+
+const hrefFor = (target: SlideTarget): string => {
+  switch (target) {
+    case 'services':
+      return pathFor(lang, { type: 'services' });
+    case 'knowledge':
+      return pathFor(lang, { type: 'knowledge' });
+    case 'about':
+      return pathFor(lang, { type: 'about' });
+    case 'digital':
+      return pathFor(lang, { type: 'digital' });
+    case 'partner':
+      return `${pathFor(lang, { type: 'service', id: 'internationaal' })}#dutch-expert-payroll`;
+    default:
+      return pathFor(lang, { type: 'service', id: target });
+  }
+};
+
+const widths = [800, 1200, 1600, 2000, 2560];
+const srcFor = (src: string, w: number) => `${src}?w=${w}&fit=max&auto=format&q=72`;
+const creditLabel: Record<Lang, (n: string) => string> = {
+  nl: (n) => `Foto: ${n} / Unsplash`,
+  en: (n) => `Photo: ${n} / Unsplash`,
+  tr: (n) => `Fotoğraf: ${n} / Unsplash`,
+};
+const utm = '?utm_source=prudens&utm_medium=referral';
+const slideOf = (n: number) => s.slideOf.replace('{n}', String(n)).replace('{t}', String(slides.length));
+---
+
+<section class="slider" aria-roledescription="carousel" aria-label={s.label} data-slider>
+  <div class="slider__dias" aria-live="off" data-dias>
+    {
+      slides.map((slide, i) => {
+        const img = images[slide.image];
+        const Kop = i === 0 ? 'h1' : 'h2';
+        return (
+          <div
+            class:list={['dia', { 'is-actief': i === 0 }]}
+            role="group"
+            aria-roledescription="slide"
+            aria-label={slideOf(i + 1)}
+            aria-hidden={i === 0 ? undefined : 'true'}
+            inert={i === 0 ? undefined : true}
+            data-dia
+          >
+            {img?.src && (
+              <img
+                class="dia__beeld"
+                src={srcFor(img.src, 1600)}
+                srcset={widths.map((w) => `${srcFor(img.src, w)} ${w}w`).join(', ')}
+                sizes="100vw"
+                alt=""
+                loading={i === 0 ? 'eager' : 'lazy'}
+                fetchpriority={i === 0 ? 'high' : undefined}
+                decoding="async"
+              />
+            )}
+            <div class="dia__waas" aria-hidden="true" />
+            <div class="container dia__inhoud">
+              {i === 0 && <p class="dia__label">{c.home.eyebrow}</p>}
+              <Kop class="dia__titel">
+                {slide.title.split(/(?<=\.)\s+/).map((regel) => (
+                  <span class="dia__regel">{regel}</span>
+                ))}
+              </Kop>
+              {slide.text && <p class="dia__tekst">{slide.text}</p>}
+              <a class="dia__link" href={hrefFor(slide.target)}>
+                {slide.link}
+              </a>
+            </div>
+            {img?.credit && (
+              <p class="dia__bron">
+                <a href={`${img.credit.photo}${utm}`} rel="noopener" target="_blank">
+                  {creditLabel[lang](img.credit.name)}
+                </a>
+              </p>
+            )}
+          </div>
+        );
+      })
+    }
+  </div>
+
+  <div class="container slider__bediening" hidden data-bediening>
+    <button type="button" class="knopje" data-pauze aria-label={s.pause} data-label-pauze={s.pause} data-label-afspelen={s.play}>
+      <svg class="icoon-pauze" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M4 2h3v12H4zM9 2h3v12H9z" fill="currentColor"></path></svg>
+      <svg class="icoon-afspelen" aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z" fill="currentColor"></path></svg>
+    </button>
+    <div class="stippen">
+      {
+        slides.map((_, i) => (
+          <button type="button" class="stip" aria-label={slideOf(i + 1)} aria-current={i === 0 ? 'true' : undefined} data-stip={i}>
+            <span />
+          </button>
+        ))
+      }
+    </div>
+    <button type="button" class="knopje" data-vorige aria-label={s.prev}>
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"></path></svg>
+    </button>
+    <button type="button" class="knopje" data-volgende aria-label={s.next}>
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5l7 7-7 7"></path></svg>
+    </button>
+  </div>
+</section>
+
+<script>
+  const INTERVAL = 8000;
+  for (const root of document.querySelectorAll<HTMLElement>('[data-slider]')) {
+    const dias = [...root.querySelectorAll<HTMLElement>('[data-dia]')];
+    const stippen = [...root.querySelectorAll<HTMLButtonElement>('[data-stip]')];
+    const live = root.querySelector<HTMLElement>('[data-dias]')!;
+    const pauzeKnop = root.querySelector<HTMLButtonElement>('[data-pauze]')!;
+    const bediening = root.querySelector<HTMLElement>('[data-bediening]')!;
+    if (dias.length < 2) continue;
+    bediening.hidden = false;
+
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let huidig = 0;
+    let doorGebruikerGepauzeerd = reduced;
+    let tijdelijkGepauzeerd = false;
+    let timer: number | undefined;
+
+    const toon = (n: number) => {
+      huidig = (n + dias.length) % dias.length;
+      dias.forEach((d, i) => {
+        const actief = i === huidig;
+        d.classList.toggle('is-actief', actief);
+        d.toggleAttribute('inert', !actief);
+        if (actief) d.removeAttribute('aria-hidden');
+        else d.setAttribute('aria-hidden', 'true');
+      });
+      stippen.forEach((s, i) => (i === huidig ? s.setAttribute('aria-current', 'true') : s.removeAttribute('aria-current')));
+    };
+
+    const plan = () => {
+      window.clearTimeout(timer);
+      const speelt = !doorGebruikerGepauzeerd && !tijdelijkGepauzeerd;
+      root.classList.toggle('is-gepauzeerd', doorGebruikerGepauzeerd);
+      live.setAttribute('aria-live', speelt ? 'off' : 'polite');
+      pauzeKnop.setAttribute('aria-label', doorGebruikerGepauzeerd ? pauzeKnop.dataset.labelAfspelen! : pauzeKnop.dataset.labelPauze!);
+      if (speelt) timer = window.setTimeout(() => (toon(huidig + 1), plan()), INTERVAL);
+    };
+
+    root.querySelector('[data-vorige]')!.addEventListener('click', () => (toon(huidig - 1), plan()));
+    root.querySelector('[data-volgende]')!.addEventListener('click', () => (toon(huidig + 1), plan()));
+    stippen.forEach((s, i) => s.addEventListener('click', () => (toon(i), plan())));
+    pauzeKnop.addEventListener('click', () => {
+      doorGebruikerGepauzeerd = !doorGebruikerGepauzeerd;
+      plan();
+    });
+    root.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') (toon(huidig - 1), plan());
+      if (e.key === 'ArrowRight') (toon(huidig + 1), plan());
+    });
+    root.addEventListener('mouseenter', () => ((tijdelijkGepauzeerd = true), plan()));
+    root.addEventListener('mouseleave', () => ((tijdelijkGepauzeerd = root.contains(document.activeElement)), plan()));
+    root.addEventListener('focusin', () => ((tijdelijkGepauzeerd = true), plan()));
+    root.addEventListener('focusout', (e) => {
+      if (!root.contains(e.relatedTarget as Node)) (tijdelijkGepauzeerd = root.matches(':hover')), plan();
+    });
+
+    // Vegen op touchscreens
+    let startX = 0;
+    root.addEventListener('touchstart', (e) => (startX = e.touches[0].clientX), { passive: true });
+    root.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - startX;
+      if (Math.abs(dx) > 50) (toon(huidig + (dx < 0 ? 1 : -1)), plan());
+    });
+
+    plan();
+  }
+</script>
+
+<style>
+  .slider {
+    position: relative;
+    height: clamp(560px, 82vh, 820px);
+    background: var(--petrol);
+    color: #fff;
+    overflow: hidden;
+  }
+  .slider__dias {
+    position: absolute;
+    inset: 0;
+  }
+  .dia {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 1.2s ease, visibility 0s linear 1.2s;
+  }
+  .dia.is-actief {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 1.2s ease, visibility 0s;
+  }
+  .dia__beeld {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scale(1.04);
+    transition: transform 9s ease-out;
+  }
+  .dia.is-actief .dia__beeld {
+    transform: scale(1);
+  }
+  .dia__waas {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, rgba(5, 38, 39, 0.82) 0%, rgba(5, 38, 39, 0.55) 45%, rgba(5, 38, 39, 0.1) 80%),
+      linear-gradient(0deg, rgba(5, 38, 39, 0.65) 0%, rgba(5, 38, 39, 0) 45%);
+  }
+  .dia__inhoud {
+    position: relative;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding-bottom: clamp(120px, 14vh, 150px);
+  }
+  .dia__label {
+    margin: 0 0 20px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--zeegroen);
+  }
+  .dia__titel {
+    margin: 0;
+    max-width: 900px;
+    font-family: var(--font-kop);
+    font-weight: 500;
+    font-size: clamp(40px, 6vw, 80px);
+    line-height: 1.04;
+    letter-spacing: -0.01em;
+    color: #fff;
+    text-wrap: balance;
+  }
+  .dia__regel {
+    display: block;
+  }
+  .dia__tekst {
+    margin: 24px 0 0;
+    max-width: 600px;
+    font-size: clamp(17px, 1.6vw, 20px);
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.88);
+  }
+  .dia__link {
+    margin-top: 32px;
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    font-weight: 700;
+    font-size: 16px;
+    color: #fff;
+    text-decoration: none;
+  }
+  .dia__link::after {
+    content: '';
+    width: 32px;
+    height: 1px;
+    background: var(--zeegroen);
+    transition: width 0.2s;
+  }
+  .dia__link:hover::after,
+  .dia__link:focus-visible::after {
+    width: 52px;
+  }
+  .dia__bron {
+    position: absolute;
+    top: 16px;
+    right: 20px;
+    margin: 0;
+    font-size: 12px;
+  }
+  .dia__bron a {
+    color: rgba(255, 255, 255, 0.7);
+    text-decoration: none;
+  }
+  .dia__bron a:hover {
+    color: #fff;
+    text-decoration: underline;
+  }
+
+  .slider__bediening {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 40px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .slider__bediening[hidden] {
+    display: none;
+  }
+  .stippen {
+    display: flex;
+    margin-right: auto;
+  }
+  .stip {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+  .stip span {
+    display: block;
+    width: 28px;
+    height: 2px;
+    background: rgba(255, 255, 255, 0.45);
+    transition: background 0.2s, width 0.2s;
+  }
+  .stip[aria-current='true'] span {
+    width: 36px;
+    background: var(--zeegroen);
+  }
+  .stip:hover span {
+    background: #fff;
+  }
+  .knopje {
+    width: 44px;
+    height: 44px;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 50%;
+    background: transparent;
+    color: #fff;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .knopje:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: #fff;
+  }
+  .slider :focus-visible {
+    outline: 2px solid var(--zeegroen);
+    outline-offset: 3px;
+  }
+  .icoon-afspelen,
+  .is-gepauzeerd .icoon-pauze {
+    display: none;
+  }
+  .is-gepauzeerd .icoon-afspelen {
+    display: block;
+  }
+  /* Pauzeknop vooraan, pijlen achteraan */
+  .slider__bediening > [data-pauze] {
+    order: 0;
+  }
+
+  @media (max-width: 700px) {
+    .slider {
+      height: clamp(520px, 86vh, 680px);
+    }
+    .dia__waas {
+      background: linear-gradient(0deg, rgba(5, 38, 39, 0.9) 0%, rgba(5, 38, 39, 0.55) 55%, rgba(5, 38, 39, 0.25) 100%);
+    }
+    .dia__inhoud {
+      padding-bottom: 112px;
+    }
+    .slider__bediening {
+      bottom: 24px;
+    }
+    .stip {
+      width: 32px;
+    }
+    .stip span {
+      width: 20px;
+    }
+    .stip[aria-current='true'] span {
+      width: 26px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dia,
+    .dia.is-actief,
+    .dia__beeld {
+      transition: none;
+      transform: none;
+    }
+  }
+</style>

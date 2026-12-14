@@ -1,0 +1,131 @@
+---
+/** Asset split en crew split bij specialistische schepen (artikel Het tonnageregime, Tonnagebesluit 2024 § 4.7). */
+import '../../styles/rekenhulp.css';
+import { ALGEMENE_GRONDSLAGEN } from '../../lib/rekenhulpen/register';
+import type { Taal } from '../../lib/rekenhulpen/taal';
+interface Props { taal?: Taal }
+const { taal = 'nl' } = Astro.props;
+const uid = `ac-${Math.random().toString(36).slice(2, 8)}`;
+const T = {
+  nl: {
+    soort: 'Rekenhulp', titel: 'Berekening winstsplitsing specialistische schepen: asset split en crew split',
+    intro: 'Het gemiddelde van beide verhoudingsgetallen bepaalt welk deel van de exploitatiewinst aan de vervoersfunctie wordt toegerekend. Dat deel wordt vervangen door de forfaitaire tonnagewinst; de rest blijft regulier belast.',
+    velden: ['Kosten schip zonder bijzondere uitrusting (€)', 'Totale kosten uitgerust schip (€)', 'Gemiddeld personeel aan boord voor de vervoersfunctie', 'Totaal relevant personeel aan boord', 'Totale exploitatiewinst volgens reguliere grondslagen (€)'],
+    gem: 'Gemiddelde', vervoer: 'Toegerekend aan vervoersactiviteiten (tonnageregime)', overig: 'Overige activiteiten (regulier belast)',
+    disclaimer: 'De methode is niet zonder meer van toepassing op alle scheepstypen of activiteiten, en een andere onderbouwde methode kan mogelijk zijn. Er worden geen gegevens opgeslagen of verzonden.',
+  },
+  en: {
+    soort: 'Calculator', titel: 'Calculate profit split for specialised vessels: asset split and crew split',
+    intro: 'The average of both ratios determines which part of the operating profit is allocated to the transport function. That part is replaced by the fixed tonnage profit; the rest remains taxed in the ordinary way.',
+    velden: ['Cost of the ship without special equipment (€)', 'Total cost of the equipped ship (€)', 'Average crew on board for the transport function', 'Total relevant crew on board', 'Total operating profit under ordinary rules (€)'],
+    gem: 'Average', vervoer: 'Allocated to transport activities (tonnage tax regime)', overig: 'Other activities (ordinarily taxed)',
+    disclaimer: 'The method does not automatically apply to all ship types or activities, and another well-founded method may be possible. No data is stored or sent.',
+  },
+  tr: {
+    soort: 'Hesaplama', titel: 'Özel amaçlı gemilerde kâr bölüşümü hesaplama: asset split ve crew split',
+    intro: 'İki oranın ortalaması, işletme kârının hangi kısmının taşımacılık fonksiyonuna tahsis edileceğini belirler. Bu kısım götürü tonaj kârı ile değiştirilir; geri kalanı olağan şekilde vergilendirilir.',
+    velden: ['Özel donanım hariç gemi maliyeti (€)', 'Donanımlı geminin toplam maliyeti (€)', 'Taşımacılık fonksiyonu için gemideki ortalama personel', 'Gemideki toplam ilgili personel', 'Olağan esaslara göre toplam işletme kârı (€)'],
+    gem: 'Ortalama', vervoer: 'Taşımacılık faaliyetlerine tahsis edilen (tonaj rejimi)', overig: 'Diğer faaliyetler (olağan vergilendirme)',
+    disclaimer: 'Yöntem her gemi tipi veya faaliyet için doğrudan geçerli değildir; gerekçelendirilmiş başka bir yöntem de mümkün olabilir. Hiçbir veri saklanmaz veya gönderilmez.',
+  },
+}[taal];
+const velden = [
+  { k: 'kostenKaal', label: T.velden[0], v: 30_000_000, step: 100_000 },
+  { k: 'kostenTotaal', label: T.velden[1], v: 50_000_000, step: 100_000 },
+  { k: 'crewVervoer', label: T.velden[2], v: 20, step: 1 },
+  { k: 'crewTotaal', label: T.velden[3], v: 40, step: 1 },
+  { k: 'winst', label: T.velden[4], v: 2_000_000, step: 10_000 },
+];
+---
+
+<section class="rekenhulp" data-rekenhulp="asset-crew-split" data-taal={taal} aria-labelledby={`${uid}-titel`}>
+  <div class="rekenhulp__kop">
+    <p class="rekenhulp__soort">{T.soort}</p>
+    <h3 id={`${uid}-titel`} class="rekenhulp__titel">{T.titel}</h3>
+    <p class="rh-inleiding">{T.intro}</p>
+  </div>
+
+  <div class="rekenhulp__invoer">
+    <div class="rh-raster">
+      {
+        velden.map((f) => (
+          <div class="rh-veld rh-veld--klein">
+            <label for={`${uid}-${f.k}`}>{f.label}</label>
+            <input type="number" id={`${uid}-${f.k}`} data-in={f.k} min="0" step={f.step} value={f.v} inputmode="numeric" />
+          </div>
+        ))
+      }
+    </div>
+  </div>
+
+  <div class="rekenhulp__uitkomst" aria-live="polite">
+    <div class="ac-pct">
+      <div><p class="rh-kern__label">Asset split</p><p class="ac-pct__w" data-uit="asset"></p></div>
+      <div><p class="rh-kern__label">Crew split</p><p class="ac-pct__w" data-uit="crew"></p></div>
+      <div class="ac-pct__gem"><p class="rh-kern__label">{T.gem}</p><p class="ac-pct__w" data-uit="gem"></p></div>
+    </div>
+    <div class="rh-stapel" role="img" data-uit="label">
+      <span class="kl-1" data-uit="b1"></span><span class="kl-4" data-uit="b2"></span>
+    </div>
+    <ul class="ac-legenda">
+      <li><i class="kl-1"></i> {T.vervoer} <strong data-uit="vervoer"></strong></li>
+      <li><i class="kl-4"></i> {T.overig} <strong data-uit="overig"></strong></li>
+    </ul>
+    <p class="rh-veld__hint" data-uit="hint" hidden></p>
+  </div>
+
+  <p class="rekenhulp__disclaimer">
+    {ALGEMENE_GRONDSLAGEN[taal]} {T.disclaimer}
+  </p>
+</section>
+
+<style>
+  .ac-pct { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+  .ac-pct > div { padding: 16px 18px; border: 1px solid var(--rand); border-radius: 14px; background: #fff; }
+  .ac-pct__gem { background: var(--mint) !important; border-color: var(--zeegroen) !important; }
+  .ac-pct p { margin: 0 !important; }
+  .ac-pct__w { font-family: var(--font-kop); font-weight: 600; font-size: clamp(1.7rem, 4vw, 2.3rem); color: var(--petrol-dark); line-height: 1.15; }
+  .ac-legenda { list-style: none; margin: 12px 0 0 !important; padding: 0 !important; display: grid; gap: 6px; }
+  .ac-legenda li { margin: 0 !important; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+  .ac-legenda li::before { display: none; }
+  .ac-legenda i { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+  .ac-legenda strong { margin-left: auto; white-space: nowrap; padding-left: 8px; }
+  @media (max-width: 560px) { .ac-pct { grid-template-columns: 1fr 1fr; } .ac-pct__gem { grid-column: 1 / -1; } }
+</style>
+
+<script>
+  import { assetCrewSplit } from '../../lib/rekenhulpen/tonnage';
+  import { euro, pctMax, type Taal } from '../../lib/rekenhulpen/taal';
+  const TEKST = {
+    nl: { aria: (a: string, b: string) => `${a} van de exploitatiewinst aan vervoersactiviteiten, ${b} aan overige activiteiten`, kaal: 'De kosten van het kale schip zijn hoger dan de totale kosten van het uitgeruste schip.', crew: 'Het personeel voor de vervoersfunctie is groter dan het totale personeel.' },
+    en: { aria: (a: string, b: string) => `${a} of operating profit to transport activities, ${b} to other activities`, kaal: 'The cost of the bare ship is higher than the total cost of the equipped ship.', crew: 'The crew for the transport function exceeds the total crew.' },
+    tr: { aria: (a: string, b: string) => `İşletme kârının ${a} kadarı taşımacılık faaliyetlerine, ${b} kadarı diğer faaliyetlere`, kaal: 'Donanımsız geminin maliyeti, donanımlı geminin toplam maliyetinden yüksek.', crew: 'Taşımacılık fonksiyonu için personel, toplam personelden fazla.' },
+  };
+  document.querySelectorAll<HTMLElement>('[data-rekenhulp="asset-crew-split"]').forEach((el) => {
+    const taal = (el.dataset.taal ?? 'nl') as Taal;
+    const X = TEKST[taal];
+    const euro0 = (n: number) => euro(taal, n, 0);
+    const pct = (n: number) => pctMax(taal, n, 1);
+    const num = (k: string) => Math.max(0, Number(el.querySelector<HTMLInputElement>(`[data-in="${k}"]`)!.value) || 0);
+    const uit = (k: string) => el.querySelector<HTMLElement>(`[data-uit="${k}"]`)!;
+    function update() {
+      const i = { kostenKaal: num('kostenKaal'), kostenTotaal: num('kostenTotaal'), crewVervoer: num('crewVervoer'), crewTotaal: num('crewTotaal'), winst: num('winst') };
+      const r = assetCrewSplit(i);
+      uit('asset').textContent = pct(r.asset);
+      uit('crew').textContent = pct(r.crew);
+      uit('gem').textContent = pct(r.gemiddeld);
+      uit('vervoer').textContent = euro0(r.vervoer);
+      uit('overig').textContent = euro0(r.overig);
+      uit('b1').style.width = `${r.gemiddeld * 100}%`;
+      uit('b2').style.width = `${100 - r.gemiddeld * 100}%`;
+      uit('label').setAttribute('aria-label', X.aria(pct(r.gemiddeld), pct(1 - r.gemiddeld)));
+      const m: string[] = [];
+      if (i.kostenKaal > i.kostenTotaal) m.push(X.kaal);
+      if (i.crewVervoer > i.crewTotaal) m.push(X.crew);
+      uit('hint').hidden = !m.length;
+      uit('hint').textContent = m.join(' ');
+    }
+    el.querySelectorAll('input').forEach((x) => x.addEventListener('input', update));
+    update();
+  });
+</script>

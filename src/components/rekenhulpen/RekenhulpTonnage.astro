@@ -1,0 +1,258 @@
+---
+/** Tonnagecalculator per schip en vloot (artikel Het tonnageregime). Berekening in de browser. */
+import '../../styles/rekenhulp.css';
+import { ALGEMENE_GRONDSLAGEN } from '../../lib/rekenhulpen/register';
+import type { Taal } from '../../lib/rekenhulpen/taal';
+interface Props { taal?: Taal }
+const { taal = 'nl' } = Astro.props;
+const uid = `tn-${Math.random().toString(36).slice(2, 8)}`;
+const T = {
+  nl: {
+    soort: 'Rekenhulp', titel: 'Berekening tonnagewinst per schip en vloot',
+    intro: 'Indicatieve forfaitaire winst volgens de wettelijke tonnagetabel 2026 en 2027. De winst wordt per schip berekend; daarna worden het eigendomsaandeel en een eventuele scheepsmanagementvermindering toegepast en worden de schepen opgeteld.',
+    toevoegen: '+ Schip toevoegen', overig: 'Overig regulier belast fiscaal resultaat (€), bijvoorbeeld uit niet-kwalificerende activiteiten',
+    kol: ['Schip', 'Dagwinst', 'Jaarwinst schip', 'Tonnagewinst'],
+    tonnage: 'Forfaitaire tonnagewinst vloot', overigUit: 'Overig fiscaal resultaat', totaal: 'Totale fiscale winst',
+    vpb: 'Indicatieve vennootschapsbelasting', vpbTekst: 'Tarieven 2026: 19% tot en met € 200.000 en 25,8% daarboven.',
+    disclaimer: 'De calculator is een indicatief financieel hulpmiddel en geen beoordeling of het tonnageregime op uw onderneming van toepassing is. Uitgangspunt is dat de exploitatie kwalificeert. Er is geen rekening gehouden met verliesverrekening, overgangsclaims (ZOR), bijzondere toerekeningsregels, buitenlandse belastingen of de minimumbelasting. Er worden geen gegevens opgeslagen of verzonden.',
+    verwijder: 'Verwijderen', naam: 'Naam schip', nt: 'Nettotonnage (NT)', dagen: 'Exploitatiedagen', aandeel: 'Toe te rekenen aandeel (%)',
+    vorm: 'Exploitatievorm', regulier: 'Kwalificerende scheepsexploitatie', management: 'Volledig technisch en bemanningsbeheer voor een ander (vermindering 75%)',
+    vlag: 'Het schip voldoet aan de wettelijke voorwaarden voor het lage bedrag van € 0,50 boven 50.000 NT (voor het eerst na 31 december 2008 onder een vlag geregistreerd en vanaf dat moment onder het tonnageregime, of in de vijf jaar daarvoor een vlag van buiten de EU/EER). Zonder bevestiging rekent de calculator met effectief € 2,27.',
+    schijven: 'Berekening per tonnageschijf', sKol: ['Schijf', 'Per 1.000 NT', 'Dagwinst'], schipA: 'Schip A',
+  },
+  en: {
+    soort: 'Calculator', titel: 'Calculate tonnage profit per ship and fleet',
+    intro: 'Indicative fixed (tonnage) profit based on the statutory tonnage table for 2026 and 2027. Profit is calculated per ship; the ownership share and any ship management reduction are then applied, and the ships are added up.',
+    toevoegen: '+ Add ship', overig: 'Other ordinarily taxed profit (€), for example from non-qualifying activities',
+    kol: ['Ship', 'Daily profit', 'Annual profit ship', 'Tonnage profit'],
+    tonnage: 'Fixed tonnage profit of the fleet', overigUit: 'Other taxable profit', totaal: 'Total taxable profit',
+    vpb: 'Indicative corporate income tax', vpbTekst: 'Rates 2026: 19% up to and including € 200,000 and 25.8% above that.',
+    disclaimer: 'The calculator is an indicative financial tool and not an assessment of whether the tonnage tax regime applies to your business. It assumes that the operation qualifies. No account is taken of loss relief, transitional claims (ZOR), special allocation rules, foreign taxes or the minimum tax. No data is stored or sent.',
+    verwijder: 'Remove', naam: 'Ship name', nt: 'Net tonnage (NT)', dagen: 'Operating days', aandeel: 'Attributable share (%)',
+    vorm: 'Type of operation', regulier: 'Qualifying ship operation', management: 'Full technical and crew management for another party (75% reduction)',
+    vlag: 'The ship meets the statutory conditions for the low amount of € 0.50 above 50,000 NT (first registered under a flag after 31 December 2008 and under the tonnage tax regime since then, or flying a non-EU/EEA flag in the five years before). Without confirmation the calculator uses an effective € 2.27.',
+    schijven: 'Calculation per tonnage band', sKol: ['Band', 'Per 1,000 NT', 'Daily profit'], schipA: 'Ship A',
+  },
+  tr: {
+    soort: 'Hesaplama', titel: 'Gemi ve filo bazında tonaj kârı hesaplama',
+    intro: '2026 ve 2027 yasal tonaj tablosuna göre gösterge niteliğinde götürü kâr. Kâr gemi bazında hesaplanır; ardından mülkiyet payı ve varsa gemi yönetimi indirimi uygulanır ve gemiler toplanır.',
+    toevoegen: '+ Gemi ekle', overig: 'Diğer olağan vergilendirilen mali sonuç (€), örneğin nitelikli olmayan faaliyetlerden',
+    kol: ['Gemi', 'Günlük kâr', 'Geminin yıllık kârı', 'Tonaj kârı'],
+    tonnage: 'Filonun götürü tonaj kârı', overigUit: 'Diğer mali sonuç', totaal: 'Toplam mali kâr',
+    vpb: 'Gösterge niteliğinde kurumlar vergisi', vpbTekst: '2026 oranları: 200.000 €’ya kadar (dahil) %19, üzeri için %25,8.',
+    disclaimer: 'Hesaplayıcı gösterge niteliğinde bir finansal araçtır; tonaj rejiminin işletmenize uygulanıp uygulanmadığına dair bir değerlendirme değildir. İşletmenin nitelikli olduğu varsayılır. Zarar mahsubu, geçiş dönemi alacakları (ZOR), özel tahsis kuralları, yabancı vergiler ve asgari vergi dikkate alınmamıştır. Hiçbir veri saklanmaz veya gönderilmez.',
+    verwijder: 'Kaldır', naam: 'Gemi adı', nt: 'Net tonaj (NT)', dagen: 'İşletme günleri', aandeel: 'Tahsis edilecek pay (%)',
+    vorm: 'İşletme şekli', regulier: 'Nitelikli gemi işletmeciliği', management: 'Başkası adına tam teknik ve mürettebat yönetimi (%75 indirim)',
+    vlag: 'Gemi, 50.000 NT üzeri için 0,50 €’luk düşük tutarın yasal koşullarını karşılıyor (31 Aralık 2008’den sonra ilk kez bir bayrak altında tescil edilmiş ve o tarihten beri tonaj rejiminde ya da önceki beş yılda AB/AEA dışı bir bayrak taşımış). Onay verilmezse hesaplayıcı fiilen 2,27 € ile hesaplar.',
+    schijven: 'Tonaj dilimine göre hesaplama', sKol: ['Dilim', '1.000 NT başına', 'Günlük kâr'], schipA: 'Gemi A',
+  },
+}[taal];
+---
+
+<section class="rekenhulp" data-rekenhulp="tonnage" data-taal={taal} data-schip-a={T.schipA} aria-labelledby={`${uid}-titel`}>
+  <div class="rekenhulp__kop">
+    <p class="rekenhulp__soort">{T.soort}</p>
+    <h3 id={`${uid}-titel`} class="rekenhulp__titel">{T.titel}</h3>
+    <p class="rh-inleiding">{T.intro}</p>
+  </div>
+
+  <div class="rekenhulp__invoer">
+    <ol class="tn-schepen" data-lijst></ol>
+    <button type="button" class="tn-toevoegen" data-toevoegen>{T.toevoegen}</button>
+    <div class="rh-veld rh-veld--klein tn-overig">
+      <label for={`${uid}-overig`}>{T.overig}</label>
+      <input type="number" id={`${uid}-overig`} data-overig step="1000" value="0" inputmode="numeric" />
+    </div>
+  </div>
+
+  <div class="rekenhulp__uitkomst" aria-live="polite">
+    <div class="tn-tabelwrap">
+      <table class="rh-tabel tn-overzicht">
+        <thead>
+          <tr>{T.kol.map((k) => <th scope="col">{k}</th>)}</tr>
+        </thead>
+        <tbody data-uit="rijen"></tbody>
+      </table>
+    </div>
+    <table class="rh-tabel">
+      <tbody>
+        <tr><th scope="row">{T.tonnage}</th><td data-uit="tonnage"></td></tr>
+        <tr><th scope="row">{T.overigUit}</th><td data-uit="overig"></td></tr>
+        <tr class="rh-tabel__nadruk"><th scope="row">{T.totaal}</th><td data-uit="totaal"></td></tr>
+      </tbody>
+    </table>
+    <div class="rh-verschil">
+      <p class="rh-kern__label">{T.vpb}</p>
+      <p class="rh-verschil__bedrag" data-uit="vpb"></p>
+      <p class="rh-verschil__tekst">{T.vpbTekst}</p>
+    </div>
+  </div>
+
+  <p class="rekenhulp__disclaimer">
+    {ALGEMENE_GRONDSLAGEN[taal]} {T.disclaimer}
+  </p>
+
+  <template data-sjabloon>
+    <li class="tn-schip">
+      <div class="tn-schip__kop">
+        <strong class="tn-schip__nr"></strong>
+        <button type="button" class="tn-verwijder" data-verwijder>{T.verwijder}</button>
+      </div>
+      <div class="rh-raster">
+        <div class="rh-veld rh-veld--klein"><label>{T.naam}</label><input type="text" data-in="naam" /></div>
+        <div class="rh-veld rh-veld--klein"><label>{T.nt}</label><input type="number" data-in="nt" min="0" step="100" inputmode="numeric" /></div>
+        <div class="rh-veld rh-veld--klein"><label>{T.dagen}</label><input type="number" data-in="dagen" min="0" max="366" step="1" inputmode="numeric" /></div>
+        <div class="rh-veld rh-veld--klein"><label>{T.aandeel}</label><input type="number" data-in="aandeel" min="0" max="100" step="1" inputmode="numeric" /></div>
+      </div>
+      <fieldset class="rh-keuze tn-vorm">
+        <legend>{T.vorm}</legend>
+        <label><input type="radio" value="regulier" data-in="vorm" /> {T.regulier}</label>
+        <label><input type="radio" value="management" data-in="vorm" /> {T.management}</label>
+      </fieldset>
+      <label class="tn-vlag" hidden>
+        <input type="checkbox" data-in="verlaagd" />
+        <span>{T.vlag}</span>
+      </label>
+      <details class="tn-schijven">
+        <summary>{T.schijven}</summary>
+        <table class="rh-tabel">
+          <thead><tr>{T.sKol.map((k) => <th scope="col">{k}</th>)}</tr></thead>
+          <tbody data-uit="schijven"></tbody>
+        </table>
+      </details>
+    </li>
+  </template>
+</section>
+
+<style>
+  .tn-schepen { list-style: none; margin: 0 !important; padding: 0 !important; display: grid; gap: 16px; }
+  .tn-schip { margin: 0 !important; padding: 18px 20px; border: 1px solid var(--rand); border-radius: 14px; background: #fff; }
+  .tn-schip::before { display: none; }
+  .tn-schip__kop { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .tn-schip__nr { font-family: var(--font-kop); font-size: 1.25rem; color: var(--petrol-dark); }
+  .tn-verwijder { background: none; border: 0; color: var(--petrol); text-decoration: underline; cursor: pointer; font: inherit; font-size: 0.9rem; padding: 8px 0; }
+  .tn-schip input[type='text'] { width: 100%; padding: 12px 16px; border: 1px solid var(--rand-2); border-radius: 12px; font: inherit; color: var(--tekst); background: var(--achtergrond); grid-column: 1 / -1; }
+  .tn-vorm { margin-top: 14px; }
+  .tn-vlag { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 12px 14px; background: #f7f1ea; border-radius: 10px; font-size: 0.9rem; color: var(--tekst-2); cursor: pointer; }
+  .tn-vlag[hidden] { display: none; }
+  .tn-vlag input { flex: none; width: 18px; height: 18px; margin-top: 3px; accent-color: var(--petrol); }
+  .tn-schijven { margin-top: 12px; font-size: 0.92rem; }
+  .tn-schijven summary { cursor: pointer; font-weight: 700; color: var(--petrol); padding: 6px 0; }
+  .tn-schijven .rh-tabel { margin-top: 8px; }
+  .tn-toevoegen { display: inline-block; width: auto; justify-self: start; align-self: start; margin-top: 14px; padding: 12px 20px; border: 1.5px solid var(--petrol); border-radius: 999px; background: #fff; color: var(--petrol); font: inherit; font-weight: 700; cursor: pointer; }
+  .tn-toevoegen:hover { background: var(--mint); }
+  .tn-overig { margin-top: 22px; }
+  .tn-tabelwrap { overflow-x: auto; }
+  @media (max-width: 560px) {
+    .tn-overzicht :global(th:nth-child(2)), .tn-overzicht :global(td:nth-child(2)) { display: none; }
+    .tn-overzicht :global(td) { white-space: nowrap; }
+  }
+  .rekenhulp .tn-overzicht { margin-top: 0; }
+  .rekenhulp .tn-overzicht thead th { font-weight: 700; font-size: 0.86rem; color: var(--tekst-3); }
+  .rekenhulp .tn-overzicht thead th + th { text-align: right; }
+  .rekenhulp .tn-overzicht td, .rekenhulp .tn-overzicht thead th + th { padding-left: 12px; }
+  .rekenhulp :global(.tn-sub) { display: block; font-size: 0.82rem; font-weight: 400; color: var(--tekst-3); }
+</style>
+
+<script>
+  import { schip, vloot, SCHIJVEN, type SchipInvoer } from '../../lib/rekenhulpen/tonnage';
+  import { euro as euroT, getal, type Taal } from '../../lib/rekenhulpen/taal';
+
+  const TEKST = {
+    nl: { schip: 'Schip', dagen: 'dagen', aandeel: 'aandeel', mgmt: 'scheepsmanagement −75%', totaal: 'Totale dagwinst', schijf: ['Tot en met 1.000 NT', '1.000 – 10.000 NT', '10.000 – 25.000 NT', '25.000 – 50.000 NT', 'Boven 50.000 NT'] },
+    en: { schip: 'Ship', dagen: 'days', aandeel: 'share', mgmt: 'ship management −75%', totaal: 'Total daily profit', schijf: ['Up to and including 1,000 NT', '1,000 – 10,000 NT', '10,000 – 25,000 NT', '25,000 – 50,000 NT', 'Above 50,000 NT'] },
+    tr: { schip: 'Gemi', dagen: 'gün', aandeel: 'pay', mgmt: 'gemi yönetimi −%75', totaal: 'Toplam günlük kâr', schijf: ['1.000 NT’ye kadar (dahil)', '1.000 – 10.000 NT', '10.000 – 25.000 NT', '25.000 – 50.000 NT', '50.000 NT üzeri'] },
+  };
+
+  document.querySelectorAll<HTMLElement>('[data-rekenhulp="tonnage"]').forEach((el, elIndex) => {
+    const taal = (el.dataset.taal ?? 'nl') as Taal;
+    const X = TEKST[taal];
+    const euro = (n: number) => euroT(taal, n, 2);
+    const nt = (n: number) => getal(taal, n) + ' NT';
+    const pctTxt = (n: number) => (taal === 'tr' ? `%${n}` : `${n}%`);
+    const schijfLabel = (label: string) => X.schijf[SCHIJVEN.findIndex((s) => s.label === label)] ?? label;
+    const lijst = el.querySelector<HTMLOListElement>('[data-lijst]')!;
+    const sjabloon = el.querySelector<HTMLTemplateElement>('[data-sjabloon]')!;
+    const overigIn = el.querySelector<HTMLInputElement>('[data-overig]')!;
+    const uit = (k: string) => el.querySelector<HTMLElement>(`[data-uit="${k}"]`)!;
+    let teller = 0;
+
+    function voegToe(start: { naam: string; nt: number; dagen: number; aandeel: number; vorm: string }) {
+      teller += 1;
+      const frag = sjabloon.content.cloneNode(true) as DocumentFragment;
+      const li = frag.querySelector<HTMLLIElement>('li')!;
+      const id = `tn${elIndex}-${teller}`;
+      li.querySelectorAll<HTMLInputElement>('[data-in]').forEach((inp) => {
+        const k = inp.dataset.in!;
+        if (k === 'vorm') {
+          inp.name = `${id}-vorm`;
+          inp.checked = inp.value === start.vorm;
+        } else if (k !== 'verlaagd') {
+          inp.id = `${id}-${k}`;
+          const label = inp.previousElementSibling as HTMLLabelElement | null;
+          if (label) label.htmlFor = inp.id;
+          inp.value = String((start as Record<string, unknown>)[k] ?? '');
+        }
+      });
+      lijst.append(frag);
+      li.querySelectorAll('input').forEach((i) => i.addEventListener('input', update));
+      li.querySelector('[data-verwijder]')!.addEventListener('click', () => {
+        li.remove();
+        update();
+      });
+      update();
+    }
+
+    function lees(li: HTMLElement): SchipInvoer & { naam: string } {
+      const v = (k: string) => li.querySelector<HTMLInputElement>(`[data-in="${k}"]`)!;
+      return {
+        naam: v('naam').value.trim(),
+        nt: Math.max(0, Number(v('nt').value) || 0),
+        dagen: Math.min(366, Math.max(0, Number(v('dagen').value) || 0)),
+        aandeel: Math.min(100, Math.max(0, Number(v('aandeel').value) || 0)) / 100,
+        management: li.querySelector<HTMLInputElement>('[data-in="vorm"][value="management"]')!.checked,
+        verlaagd: v('verlaagd').checked,
+      };
+    }
+
+    function update() {
+      const items = [...lijst.querySelectorAll<HTMLLIElement>('.tn-schip')];
+      const invoer = items.map(lees);
+      items.forEach((li, i) => {
+        li.querySelector('.tn-schip__nr')!.textContent = invoer[i].naam || `${X.schip} ${i + 1}`;
+        li.querySelector<HTMLElement>('.tn-vlag')!.hidden = invoer[i].nt <= 50_000;
+        (li.querySelector('[data-verwijder]') as HTMLElement).hidden = items.length === 1;
+        const s = schip(invoer[i]);
+        li.querySelector('[data-uit="schijven"]')!.innerHTML =
+          s.regels
+            .map((r) => `<tr><th scope="row">${schijfLabel(r.label)} <span class="tn-sub">${nt(r.ton)}</span></th><td>${euro(r.bedrag)}</td><td>${euro(r.dagwinst)}</td></tr>`)
+            .join('') + `<tr class="rh-tabel__nadruk"><th scope="row">${X.totaal}</th><td></td><td>${euro(s.dagwinst)}</td></tr>`;
+      });
+      const overig = Number(overigIn.value) || 0;
+      const v = vloot(invoer, overig);
+      uit('rijen').innerHTML = v.per
+        .map((s, i) => {
+          const inv = invoer[i];
+          const toel = [
+            nt(inv.nt),
+            `${inv.dagen} ${X.dagen}`,
+            inv.aandeel < 1 ? `${X.aandeel} ${pctTxt(Math.round(inv.aandeel * 100))}` : '',
+            inv.management ? X.mgmt : '',
+          ].filter(Boolean).join(' · ');
+          return `<tr><th scope="row">${inv.naam || `${X.schip} ${i + 1}`}<span class="tn-sub">${toel}</span></th><td>${euro(s.dagwinst)}</td><td>${euro(s.jaarwinstSchip)}</td><td><strong>${euro(s.winst)}</strong></td></tr>`;
+        })
+        .join('');
+      uit('tonnage').textContent = euro(v.tonnagewinst);
+      uit('overig').textContent = euro(v.overig);
+      uit('totaal').textContent = euro(v.fiscaleWinst);
+      uit('vpb').textContent = euro(v.vpb);
+    }
+
+    overigIn.addEventListener('input', update);
+    el.querySelector('[data-toevoegen]')!.addEventListener('click', () => {
+      voegToe({ naam: '', nt: 10_000, dagen: 365, aandeel: 100, vorm: 'regulier' });
+      lijst.lastElementChild?.querySelector<HTMLInputElement>('[data-in="naam"]')?.focus();
+    });
+    voegToe({ naam: el.dataset.schipA ?? 'Schip A', nt: 20_000, dagen: 365, aandeel: 100, vorm: 'regulier' });
+  });
+</script>

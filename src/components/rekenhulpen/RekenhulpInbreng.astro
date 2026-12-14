@@ -1,0 +1,136 @@
+---
+/** Tool "Berekening inbreng eenmanszaak in B.V.: ruisend of geruisloos". Berekening in de browser; drietalig. */
+import '../../styles/rekenhulp.css';
+import { ALGEMENE_GRONDSLAGEN } from '../../lib/rekenhulpen/register';
+import type { Taal } from '../../lib/rekenhulpen/taal';
+interface Props { taal?: Taal }
+const { taal = 'nl' } = Astro.props;
+const uid = `inb-${Math.random().toString(36).slice(2, 8)}`;
+const T = {
+  nl: {
+    soort: 'Rekenhulp', titel: 'Berekening inbreng eenmanszaak in B.V.: ruisend of geruisloos', intro: 'Vergelijk de belasting bij een ruisende inbreng (afrekenen over stille reserves en goodwill) met een geruisloze inbreng, waarbij de claim doorschuift naar de aandelen.',
+    jaar: 'Jaar van inbreng', vermogen: 'Fiscaal ondernemingsvermogen (boekwaarde)', sr: 'Stille reserves (waarde min boekwaarde van de bezittingen)', gw: 'Goodwill', overig: 'Overig belastbaar inkomen in box 1 in hetzelfde jaar', gebruikt: 'Ik heb de stakingsaftrek al eerder gebruikt',
+    ruisend: 'Ruisende inbreng', geruisloos: 'Geruisloze inbreng',
+    sw: 'Stakingswinst', staking: 'Stakingsaftrek', mkb: 'Mkb-winstvrijstelling', belastbaar: 'Belastbare stakingswinst', ib: 'Inkomstenbelasting', zvw: 'Bijdrage Zvw', totaal: 'Te betalen bij inbreng',
+    vp: 'Verkrijgingsprijs aandelen', nu: 'Te betalen bij inbreng', latent: 'Latente box 2-heffing bij latere verkoop', latentHint: 'Over de doorgeschoven stakingswinst, bij verkoop van de aandelen tegen de huidige box 2-tarieven.',
+    voorwaarden: 'Voorwaarden geruisloze inbreng: de hele onderneming wordt ingebracht, u doet een verzoek bij de Belastingdienst en u mag de aandelen 3 jaar niet verkopen. Voor terugwerkende kracht registreert u tijdig een voorovereenkomst of intentieverklaring.',
+    disclaimer: 'Uitgangspunten: ondernemer onder de AOW-leeftijd die aan het urencriterium voldoet; de stakingswinst bestaat uit stille reserves en goodwill; het overige inkomen is winst waarover de bijdrage Zvw via de aanslag wordt geheven. Niet meegenomen: herinvesteringsreserve, oudedagsreserve, omzetting in een lijfrente, overdrachtsbelasting bij vastgoed en btw. Er worden geen gegevens opgeslagen of verzonden.',
+  },
+  en: {
+    soort: 'Calculator', titel: 'Calculate contributing a sole proprietorship to a B.V.: taxable or tax-neutral', intro: 'Compare the tax on a taxable contribution (settling tax on hidden reserves and goodwill) with a tax-neutral contribution, where the tax claim rolls over to the shares.',
+    jaar: 'Year of contribution', vermogen: 'Tax equity of the business (book value)', sr: 'Hidden reserves (value less book value of the assets)', gw: 'Goodwill', overig: 'Other taxable box 1 income in the same year', gebruikt: 'I have already used the cessation relief',
+    ruisend: 'Taxable contribution', geruisloos: 'Tax-neutral contribution',
+    sw: 'Cessation profit', staking: 'Cessation relief', mkb: 'SME profit exemption', belastbaar: 'Taxable cessation profit', ib: 'Income tax', zvw: 'Zvw contribution', totaal: 'Payable on contribution',
+    vp: 'Acquisition price of shares', nu: 'Payable on contribution', latent: 'Latent box 2 tax on a later sale', latentHint: 'On the rolled-over cessation profit, when the shares are sold, at the current box 2 rates.',
+    voorwaarden: 'Conditions for a tax-neutral contribution: the entire business is contributed, you file a request with the Tax Administration and you may not sell the shares for 3 years. For retroactive effect you register a preliminary agreement or declaration of intent in time.',
+    disclaimer: 'Assumptions: entrepreneur below state pension age who meets the hours criterion; the cessation profit consists of hidden reserves and goodwill; the other income is profit on which the Zvw contribution is levied by assessment. Not included: reinvestment reserve, old-age reserve, conversion into an annuity, transfer tax on real estate and VAT. No data is stored or sent.',
+  },
+  tr: {
+    soort: 'Hesaplama', titel: 'Şahıs işletmesinin B.V.’ye devri hesaplama: vergili veya vergisiz', intro: 'Vergili devirdeki vergiyi (gizli yedekler ve şerefiye üzerinden hesaplaşma), vergi yükünün hisselere aktarıldığı vergisiz devirle karşılaştırın.',
+    jaar: 'Devir yılı', vermogen: 'İşletmenin vergisel özsermayesi (defter değeri)', sr: 'Gizli yedekler (varlıkların değeri eksi defter değeri)', gw: 'Şerefiye', overig: 'Aynı yıl kutu 1’deki diğer vergiye tabi gelir', gebruikt: 'Faaliyete son verme indirimini daha önce kullandım',
+    ruisend: 'Vergili devir', geruisloos: 'Vergisiz devir',
+    sw: 'Tasfiye kârı', staking: 'Faaliyete son verme indirimi', mkb: 'KOBİ kâr muafiyeti', belastbaar: 'Vergiye tabi tasfiye kârı', ib: 'Gelir vergisi', zvw: 'Zvw katkısı', totaal: 'Devirde ödenecek',
+    vp: 'Hisselerin edinim bedeli', nu: 'Devirde ödenecek', latent: 'Sonraki satışta ertelenmiş kutu 2 vergisi', latentHint: 'Aktarılan tasfiye kârı üzerinden, hisseler satıldığında, mevcut kutu 2 oranlarıyla.',
+    voorwaarden: 'Vergisiz devir koşulları: işletmenin tamamı devredilir, Vergi İdaresi’ne başvurulur ve hisseler 3 yıl satılamaz. Geriye dönük etki için zamanında bir ön sözleşme veya niyet beyanı kaydedilir.',
+    disclaimer: 'Varsayımlar: emeklilik yaşının altında ve saat kriterini karşılayan girişimci; tasfiye kârı gizli yedekler ve şerefiyeden oluşur; diğer gelir, Zvw katkısının tarhiyatla alındığı kârdır. Dikkate alınmayanlar: yeniden yatırım yedeği, yaşlılık yedeği, yıllık gelire dönüştürme, gayrimenkulde devir vergisi ve KDV. Hiçbir veri saklanmaz veya gönderilmez.',
+  },
+}[taal];
+---
+
+<section class="rekenhulp" data-rekenhulp="inbreng" data-taal={taal} aria-labelledby={`${uid}-titel`}>
+  <div class="rekenhulp__kop">
+    <p class="rekenhulp__soort">{T.soort}</p>
+    <h3 id={`${uid}-titel`} class="rekenhulp__titel">{T.titel}</h3>
+    <p class="rh-inleiding">{T.intro}</p>
+  </div>
+
+  <fieldset class="rekenhulp__jaren">
+    <legend class="sr-only">{T.jaar}</legend>
+    <label><input type="radio" name={`${uid}-jaar`} value="2026" /><span>2026</span></label>
+    <label><input type="radio" name={`${uid}-jaar`} value="2027" checked /><span>2027</span></label>
+  </fieldset>
+
+  <div class="rekenhulp__invoer">
+    <div class="rh-raster">
+      <div class="rh-veld rh-veld--klein"><label for={`${uid}-v`}>{T.vermogen}</label><input type="number" id={`${uid}-v`} data-in="vermogen" step="5000" value="80000" inputmode="numeric" /></div>
+      <div class="rh-veld rh-veld--klein"><label for={`${uid}-o`}>{T.overig}</label><input type="number" id={`${uid}-o`} data-in="overig" min="0" step="5000" value="60000" inputmode="numeric" /></div>
+      <div class="rh-veld rh-veld--klein"><label for={`${uid}-s`}>{T.sr}</label><input type="number" id={`${uid}-s`} data-in="sr" min="0" step="5000" value="20000" inputmode="numeric" /></div>
+      <div class="rh-veld rh-veld--klein"><label for={`${uid}-g`}>{T.gw}</label><input type="number" id={`${uid}-g`} data-in="gw" min="0" step="5000" value="100000" inputmode="numeric" /></div>
+    </div>
+    <div class="rh-keuze"><label><input type="checkbox" data-in="gebruikt" /><span>{T.gebruikt}</span></label></div>
+  </div>
+
+  <div class="rekenhulp__uitkomst" aria-live="polite">
+    <div class="rh-vergelijk">
+      <div>
+        <p class="rh-kern__label">{T.ruisend}</p>
+        <p class="rh-kern__bedrag" data-uit="totaal"></p>
+        <table class="rh-tabel">
+          <tbody>
+            <tr><th scope="row">{T.sw}</th><td data-uit="sw"></td></tr>
+            <tr><th scope="row">{T.staking}</th><td data-uit="staking"></td></tr>
+            <tr><th scope="row">{T.mkb}</th><td data-uit="mkb"></td></tr>
+            <tr><th scope="row">{T.belastbaar}</th><td data-uit="belastbaar"></td></tr>
+            <tr><th scope="row">{T.ib}</th><td data-uit="ib"></td></tr>
+            <tr><th scope="row">{T.zvw}</th><td data-uit="zvw"></td></tr>
+            <tr class="rh-tabel__nadruk"><th scope="row">{T.vp}</th><td data-uit="vpR"></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <p class="rh-kern__label">{T.geruisloos}</p>
+        <p class="rh-kern__bedrag">{taal === 'tr' ? '0 €' : '€ 0'}</p>
+        <table class="rh-tabel">
+          <tbody>
+            <tr><th scope="row">{T.nu}</th><td>{taal === 'tr' ? '0 €' : '€ 0'}</td></tr>
+            <tr><th scope="row">{T.latent}</th><td data-uit="latent"></td></tr>
+            <tr class="rh-tabel__nadruk"><th scope="row">{T.vp}</th><td data-uit="vpG"></td></tr>
+          </tbody>
+        </table>
+        <p class="rh-veld__hint">{T.latentHint}</p>
+      </div>
+    </div>
+    <p class="rh-toelichting">{T.voorwaarden}</p>
+    <p class="rh-voorlopig" data-uit="voorlopig" hidden></p>
+  </div>
+
+  <p class="rekenhulp__disclaimer">{ALGEMENE_GRONDSLAGEN[taal]} {T.disclaimer}</p>
+</section>
+
+<script>
+  import { inbreng } from '../../lib/rekenhulpen/structuren';
+  import type { Jaar } from '../../lib/rekenhulpen/eenmanszaak-bv';
+  import { euro, type Taal } from '../../lib/rekenhulpen/taal';
+
+  const VOORLOPIG: Record<Taal, string> = {
+    nl: '2027: box 1-schijven en box 2-tarieven (23,5% en 29%) volgens Belastingdienst, Fiscale informatie 2027 (voorlopig).',
+    en: '2027: box 1 brackets and box 2 rates (23.5% and 29%) according to the Tax Administration, Fiscal information 2027 (provisional).',
+    tr: '2027: kutu 1 dilimleri ve kutu 2 oranları (%23,5 ve %29), Vergi İdaresi 2027 mali bilgilerine göre (geçici).',
+  };
+
+  document.querySelectorAll<HTMLElement>('[data-rekenhulp="inbreng"]').forEach((el) => {
+    const taal = (el.dataset.taal ?? 'nl') as Taal;
+    const e0 = (n: number) => euro(taal, n, 0);
+    const zet = (k: string, v: string) => (el.querySelector<HTMLElement>(`[data-uit="${k}"]`)!.textContent = v);
+    const num = (k: string) => Number(el.querySelector<HTMLInputElement>(`[data-in="${k}"]`)!.value) || 0;
+    function update() {
+      const jaar = Number(el.querySelector<HTMLInputElement>('input[name$="-jaar"]:checked')!.value) as Jaar;
+      const u = inbreng({ jaar, ondernemingsvermogen: num('vermogen'), stilleReserves: num('sr'), goodwill: num('gw'), overigInkomen: num('overig'), stakingsaftrekGebruikt: el.querySelector<HTMLInputElement>('[data-in="gebruikt"]')!.checked });
+      zet('totaal', e0(u.belastingRuisend));
+      zet('sw', e0(u.stakingswinst));
+      zet('staking', e0(-u.stakingsaftrek));
+      zet('mkb', e0(-u.mkbVrijstelling));
+      zet('belastbaar', e0(u.belastbaar));
+      zet('ib', e0(u.inkomstenbelasting));
+      zet('zvw', e0(u.zvw));
+      zet('vpR', e0(u.verkrijgingsprijsRuisend));
+      zet('vpG', e0(u.verkrijgingsprijsGeruisloos));
+      zet('latent', e0(u.latentBox2));
+      const v = el.querySelector<HTMLElement>('[data-uit="voorlopig"]')!;
+      v.hidden = jaar !== 2027;
+      v.textContent = VOORLOPIG[taal];
+    }
+    el.querySelectorAll('input').forEach((i) => i.addEventListener('input', update));
+    update();
+  });
+</script>

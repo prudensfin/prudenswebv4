@@ -1,0 +1,193 @@
+---
+import { euro as euroT, type Taal } from '../../lib/rekenhulpen/taal';
+/**
+ * Staafgrafiek zonder externe bibliotheek: HTML/CSS-staven met zichtbare waarden,
+ * een tekstalternatief (aria-label) en een verborgen datatabel voor schermlezers.
+ */
+export interface Reeks {
+  naam: string;
+  kleur?: 'petrol' | 'zeegroen';
+  waarden: number[];
+}
+export interface Kerncijfer {
+  label: string;
+  waarde: string;
+  toelichting?: string;
+}
+interface Props {
+  titel?: string;
+  bovenschrift?: string;
+  kopcijfer?: string;
+  ondertitel?: string;
+  categorieen: string[];
+  reeksen: Reeks[];
+  /** Maximum van de as; standaard afgerond boven de hoogste waarde. */
+  max?: number;
+  stappen?: number;
+  kerncijfers?: Kerncijfer[];
+  voetnoot?: string;
+  beschrijving: string;
+  /** Aantal decimalen bij de waarden (bijv. 2 voor uurlonen). */
+  decimalen?: number;
+  taal?: Taal;
+}
+const {
+  titel,
+  bovenschrift,
+  kopcijfer,
+  ondertitel,
+  categorieen,
+  reeksen,
+  stappen = 4,
+  kerncijfers = [],
+  voetnoot,
+  beschrijving,
+  decimalen = 0,
+  taal = 'nl',
+} = Astro.props;
+
+const euro = (n: number) => euroT(taal, n, decimalen);
+const kort = (n: number) =>
+  n === 0 ? euroT(taal, 0) : n >= 1000 ? (taal === 'tr' ? `${Math.round(n / 1000)}B €` : `€ ${Math.round(n / 1000)}K`) : euroT(taal, n);
+const hoogste = Math.max(...reeksen.flatMap((r) => r.waarden));
+const orde = Math.pow(10, Math.floor(Math.log10(hoogste)));
+const max = Astro.props.max ?? Math.ceil((hoogste * 1.15) / (orde / 2)) * (orde / 2);
+const asWaarden = Array.from({ length: stappen + 1 }, (_, i) => (max / stappen) * (stappen - i));
+const meerdere = reeksen.length > 1;
+---
+
+<figure class:list={["grafiek", { "grafiek--multi": meerdere }]} role="group" aria-label={beschrijving}>
+  {
+    (titel || bovenschrift || kopcijfer || ondertitel) && (
+      <figcaption class="grafiek__kop">
+        {bovenschrift && <p class="grafiek__bovenschrift">{bovenschrift}</p>}
+        {titel && <p class="grafiek__titel">{titel}</p>}
+        {kopcijfer && <p class="grafiek__kopcijfer">{kopcijfer}</p>}
+        {ondertitel && <p class="grafiek__ondertitel">{ondertitel}</p>}
+      </figcaption>
+    )
+  }
+  <div class="grafiek__vlak" aria-hidden="true">
+    <div class="grafiek__as">
+      {asWaarden.map((w) => <span>{kort(w)}</span>)}
+    </div>
+    <div class="grafiek__plot" style={`--stappen:${stappen}`}>
+      {
+        categorieen.map((cat, ci) => (
+          <div class="grafiek__groep">
+            <div class="grafiek__staven">
+              {reeksen.map((r) => (
+                <div class={`grafiek__staaf grafiek__staaf--${r.kleur ?? 'petrol'}`} style={`--h:${(r.waarden[ci] / max) * 100}%`}>
+                  <span class="grafiek__waarde">{euro(r.waarden[ci])}</span>
+                </div>
+              ))}
+            </div>
+            <span class="grafiek__cat">{cat}</span>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+  {
+    meerdere && (
+      <ul class="grafiek__legenda" aria-hidden="true">
+        {reeksen.map((r) => (
+          <li>
+            <span class={`grafiek__bol grafiek__staaf--${r.kleur ?? 'petrol'}`} />
+            {r.naam}
+          </li>
+        ))}
+      </ul>
+    )
+  }
+  <div class="sr-only"><table>
+    <caption>{beschrijving}</caption>
+    <thead>
+      <tr>
+        <th scope="col"></th>
+        {reeksen.map((r) => <th scope="col">{r.naam}</th>)}
+      </tr>
+    </thead>
+    <tbody>
+      {
+        categorieen.map((cat, ci) => (
+          <tr>
+            <th scope="row">{cat}</th>
+            {reeksen.map((r) => <td>{euro(r.waarden[ci])}</td>)}
+          </tr>
+        ))
+      }
+    </tbody>
+  </table></div>
+  {
+    kerncijfers.length > 0 && (
+      <dl class="grafiek__kerncijfers">
+        {kerncijfers.map((k) => (
+          <div>
+            <dt>{k.label}</dt>
+            <dd>
+              <span class="grafiek__kerncijfer">{k.waarde}</span>
+              {k.toelichting && <span class="grafiek__toelichting">{k.toelichting}</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    )
+  }
+  {voetnoot && <p class="grafiek__voetnoot">{voetnoot}</p>}
+</figure>
+
+<style>
+  .grafiek {
+    margin: 36px 0;
+    padding: clamp(20px, 3.5vw, 32px);
+    background: var(--wit);
+    border: 1px solid var(--rand);
+    border-radius: 18px;
+    box-shadow: 0 10px 30px -22px rgba(8, 62, 63, 0.35);
+  }
+  .grafiek__kop p { margin: 0; }
+  .grafiek__bovenschrift { font-size: 0.86rem; color: var(--tekst-3); letter-spacing: 0.02em; }
+  .grafiek__titel { font-family: var(--font-kop); font-size: clamp(1.5rem, 3vw, 1.9rem); font-weight: 600; color: var(--petrol-dark); line-height: 1.15; }
+  .grafiek__kopcijfer { font-family: var(--font-kop); font-weight: 600; font-size: clamp(2rem, 5vw, 2.9rem); color: var(--petrol); line-height: 1.1; margin-top: 6px !important; }
+  .grafiek__ondertitel { font-size: 0.92rem; color: var(--tekst-3); margin-top: 6px !important; }
+  .grafiek__vlak { display: grid; grid-template-columns: auto 1fr; gap: 10px; margin-top: 26px; padding-bottom: 34px; }
+  .grafiek { font-variant-numeric: lining-nums tabular-nums; }
+  .grafiek__as { display: flex; flex-direction: column; justify-content: space-between; height: 260px; font-size: 0.75rem; color: var(--tekst-3); text-align: right; transform: translateY(-0.5em); padding-bottom: 0; }
+  .grafiek__as span { line-height: 1; }
+  .grafiek__plot {
+    position: relative;
+    display: flex;
+    gap: clamp(8px, 2.5vw, 28px);
+    height: 260px;
+    border-bottom: 1px solid var(--rand-2);
+    background-image: linear-gradient(to bottom, var(--rand) 1px, transparent 1px);
+    background-size: 100% calc(100% / var(--stappen));
+  }
+  .grafiek__groep { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
+  .grafiek__staven { flex: 1; display: flex; align-items: flex-end; gap: 6px; }
+  .grafiek__staaf { flex: 1; height: var(--h); border-radius: 8px 8px 2px 2px; position: relative; min-height: 2px; }
+  .grafiek__staaf--petrol { background: linear-gradient(180deg, var(--petrol) 0%, #12706f 100%); }
+  .grafiek__staaf--zeegroen { background: linear-gradient(180deg, var(--zeegroen) 0%, #86cfca 100%); }
+  .grafiek__waarde { position: absolute; bottom: calc(100% + 4px); left: 50%; transform: translateX(-50%); font-size: 0.74rem; font-weight: 700; color: var(--tekst-2); white-space: nowrap; }
+  .grafiek__cat { position: absolute; top: calc(100% + 8px); left: 0; right: 0; text-align: center; font-size: 0.85rem; color: var(--tekst-2); }
+  .grafiek__legenda { list-style: none; display: flex; justify-content: center; gap: 22px; margin: 14px 0 0 !important; padding: 0 !important; font-size: 0.88rem; color: var(--tekst-2); }
+  .grafiek__legenda li { display: flex; align-items: center; gap: 8px; margin: 0 !important; }
+  .grafiek__legenda li::before { display: none; }
+  .grafiek__bol { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+    .grafiek__kerncijfers { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 18px; margin: 26px 0 0; padding-top: 22px; border-top: 1px solid var(--rand); }
+  .grafiek__kerncijfers dt { font-size: 0.85rem; color: var(--tekst-3); }
+  .grafiek__kerncijfers dd { margin: 4px 0 0; }
+  .grafiek__kerncijfer { display: block; font-family: var(--font-kop); font-weight: 600; font-size: 1.9rem; color: var(--petrol-dark); line-height: 1.1; }
+  .grafiek__toelichting { display: block; font-size: 0.85rem; color: var(--tekst-3); margin-top: 2px; }
+  .grafiek__voetnoot { margin: 18px 0 0 !important; font-size: 0.82rem; color: var(--tekst-3); }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  @media (max-width: 560px) {
+    .grafiek__as, .grafiek__plot { height: 200px; }
+    .grafiek__waarde { font-size: 0.62rem; }
+    .grafiek__staven { gap: 3px; }
+    .grafiek__cat { font-size: 0.72rem; }
+    .grafiek--multi .grafiek__waarde { writing-mode: vertical-rl; bottom: auto; top: 8px; transform: translateX(-50%) rotate(180deg); font-size: 0.66rem; color: #fff; }
+    .grafiek--multi .grafiek__staaf--zeegroen .grafiek__waarde { color: var(--petrol-dark); }
+  }
+</style>

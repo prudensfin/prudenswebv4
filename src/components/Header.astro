@@ -1,0 +1,266 @@
+---
+import { t, pathFor, LANGS, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+  alternates: Partial<Record<Lang, string>>;
+}
+const { lang, alternates } = Astro.props;
+const c = t(lang);
+const current = Astro.url.pathname.replace(/\/$/, '') || '/';
+
+const items = [
+  { label: c.nav.services, href: pathFor(lang, { type: 'services' }) },
+  { label: c.nav.sectors, href: pathFor(lang, { type: 'sectors' }) },
+  { label: c.nav.knowledge, href: pathFor(lang, { type: 'knowledge' }) },
+  { label: c.nav.tools, href: pathFor(lang, { type: 'tools' }) },
+  ...(c.partner.emphasis
+    ? [{ label: c.partner.navLabel, href: `${pathFor(lang, { type: 'service', id: 'internationaal' })}#dutch-expert-payroll` }]
+    : []),
+  { label: c.digital.navLabel, href: pathFor(lang, { type: 'digital' }) },
+  { label: c.nav.about, href: pathFor(lang, { type: 'about' }) },
+];
+const isActive = (href: string) => current === href || current.startsWith(href + '/');
+const contactHref = pathFor(lang, { type: 'contact' });
+---
+
+<header class="kop">
+  <div class="container kop__binnen">
+    <a href={pathFor(lang, { type: 'home' })} class="kop__logo" aria-label={c.nav.home}>
+      <img src="/brand/prudens-logo-kop.svg" alt="" width="400" height="92" />
+      <span class="kop__ondertitel" aria-hidden="true">Expert in Accountancy &amp; Tax</span>
+    </a>
+
+    <button class="kop__menuknop" type="button" aria-expanded="false" aria-controls="hoofdmenu">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path class="open" d="M3 6h18M3 12h18M3 18h18"></path>
+        <path class="dicht" d="M6 6l12 12M18 6L6 18"></path>
+      </svg>
+      <span class="label-open">{c.nav.menu}</span>
+      <span class="label-dicht">{c.nav.close}</span>
+    </button>
+
+    <nav id="hoofdmenu" class="kop__nav" aria-label={c.nav.mainMenu}>
+      <ul class="kop__links">
+        {
+          items.map((i) => (
+            <li>
+              <a href={i.href} aria-current={isActive(i.href) ? 'page' : undefined}>
+                {i.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <ul class="kop__talen" aria-label={c.nav.language}>
+        {
+          LANGS.map((l) => (
+            <li>
+              <a
+                href={alternates[l] ?? pathFor(l, { type: 'home' })}
+                hreflang={t(l).locale}
+                lang={l}
+                aria-current={l === lang ? 'true' : undefined}
+                title={t(l).languageName}
+              >
+                {l.toUpperCase()}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      <a href={contactHref} class="kop__contact" aria-current={isActive(contactHref) ? 'page' : undefined}>
+        {c.nav.contact}
+      </a>
+    </nav>
+  </div>
+</header>
+
+<script>
+  const knop = document.querySelector<HTMLButtonElement>('.kop__menuknop');
+  knop?.addEventListener('click', () => {
+    const open = knop.getAttribute('aria-expanded') === 'true';
+    knop.setAttribute('aria-expanded', String(!open));
+    document.querySelector('.kop')?.classList.toggle('is-open', !open);
+  });
+</script>
+
+<style>
+  .kop {
+    background: var(--wit);
+    border-bottom: 1px solid var(--rand);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .kop__binnen {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding-block: 14px;
+  }
+  /* Logo: beeldmerk en woordmerk als SVG, ondertitel als echte tekst (beter leesbaar dan in het beeld). */
+  .kop__logo {
+    --lh: 92px;
+    position: relative;
+    display: block;
+    line-height: 0;
+  }
+  .kop__logo img {
+    height: var(--lh);
+    width: auto;
+  }
+  .kop__ondertitel {
+    position: absolute;
+    left: calc(var(--lh) * 1.13);
+    top: calc(var(--lh) * 0.7);
+    font-family: var(--font-tekst, 'Nunito Sans', sans-serif);
+    font-size: max(11px, calc(var(--lh) * 0.135));
+    font-weight: 600;
+    letter-spacing: 0.13em;
+    line-height: 1.2;
+    color: var(--petrol);
+    white-space: nowrap;
+  }
+  .kop__nav {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+  }
+  .kop__links,
+  .kop__talen {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+  }
+  .kop__links {
+    gap: 28px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .kop__links a {
+    color: var(--tekst);
+    text-decoration: none;
+    padding: 10px 0;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+  }
+  .kop__links a:hover,
+  .kop__links a[aria-current='page'] {
+    color: var(--petrol);
+    border-bottom-color: var(--zeegroen);
+  }
+  .kop__talen {
+    gap: 4px;
+    font-size: 13px;
+  }
+  .kop__talen a {
+    display: inline-block;
+    padding: 8px 6px;
+    color: var(--tekst-3);
+    text-decoration: none;
+  }
+  .kop__talen a[aria-current='true'] {
+    color: var(--petrol);
+    font-weight: 700;
+  }
+  .kop__contact {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 18px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--petrol);
+    text-decoration: none;
+    border: 1px solid var(--petrol);
+  }
+  .kop__contact:hover,
+  .kop__contact[aria-current='page'] {
+    background: var(--petrol);
+    color: var(--wit);
+  }
+  .kop__menuknop {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 12px;
+    background: none;
+    border: 1px solid var(--rand-2);
+    color: var(--petrol);
+    font: inherit;
+    font-weight: 700;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  .kop__menuknop .dicht,
+  .kop__menuknop .label-dicht {
+    display: none;
+  }
+
+  @media (max-width: 1320px) {
+    .kop__links {
+      gap: 20px;
+    }
+    .kop__nav {
+      gap: 20px;
+    }
+  }
+
+  @media (max-width: 1180px) {
+    .kop__logo {
+      --lh: 72px;
+    }
+    .kop__menuknop {
+      display: inline-flex;
+    }
+    .kop__nav {
+      display: none;
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 100%;
+      background: var(--wit);
+      border-bottom: 1px solid var(--rand);
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      padding: 8px var(--zijmarge) 24px;
+      box-shadow: 0 12px 24px rgba(13, 92, 93, 0.08);
+    }
+    :global(.kop.is-open) .kop__nav {
+      display: flex;
+    }
+    :global(.kop.is-open) .kop__menuknop .open,
+    :global(.kop.is-open) .kop__menuknop .label-open {
+      display: none;
+    }
+    :global(.kop.is-open) .kop__menuknop .dicht,
+    :global(.kop.is-open) .kop__menuknop .label-dicht {
+      display: inline;
+    }
+    .kop__links {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      font-size: 17px;
+    }
+    .kop__links a {
+      display: block;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--rand);
+    }
+    .kop__talen {
+      padding: 8px 0;
+      font-size: 15px;
+      gap: 12px;
+    }
+    .kop__contact {
+      width: 100%;
+    }
+  }
+</style>

@@ -1,0 +1,103 @@
+---
+/** Tool "Berekening transitievergoeding". Berekening in de browser; drietalig. */
+import '../../styles/rekenhulp.css';
+import { ALGEMENE_GRONDSLAGEN } from '../../lib/rekenhulpen/register';
+import type { Taal } from '../../lib/rekenhulpen/taal';
+interface Props { taal?: Taal }
+const { taal = 'nl' } = Astro.props;
+const uid = `tv2-${Math.random().toString(36).slice(2, 8)}`;
+const T = {
+  nl: {
+    soort: 'Rekenhulp', titel: 'Berekening transitievergoeding bij ontslag', intro: 'Bereken de wettelijke transitievergoeding: een derde maandsalaris per dienstjaar, ook over een gedeelte van een jaar.',
+    start: 'Eerste werkdag', einde: 'Einddatum arbeidsovereenkomst', salaris: 'Bruto maandsalaris inclusief vakantiegeld en vaste looncomponenten (€)',
+    uitkomst: 'Transitievergoeding', duur: 'Duur dienstverband', duurTekst: (j: number, m: number) => `${j} jaar en ${m} maanden`, dienstjaren: 'Dienstjaren voor de berekening', max: 'Maximum',
+    afgetopt: 'De vergoeding is begrensd op het wettelijke maximum (of één bruto jaarsalaris als dat hoger is).',
+    onbekend: (j: number) => `Het maximum voor ${j} is nog niet bekendgemaakt; gerekend is met het maximum van 2026.`,
+    disclaimer: 'Uitgangspunten: ontslag op initiatief van de werkgever (of na het niet verlengen van een tijdelijk contract) zonder ernstig verwijtbaar handelen van de werknemer. Variabele looncomponenten worden als gemiddelde meegenomen in het maandsalaris. Niet meegenomen: cao-afspraken, kosten die mogen worden afgetrokken, opeenvolgende werkgevers en de belasting over de vergoeding. Er worden geen gegevens opgeslagen of verzonden.',
+  },
+  en: {
+    soort: 'Calculator', titel: 'Calculate the transition payment on dismissal', intro: 'Calculate the statutory transition payment: one third of a monthly salary per year of service, including part of a year.',
+    start: 'First working day', einde: 'End date of the employment contract', salaris: 'Gross monthly salary including holiday allowance and fixed salary components (€)',
+    uitkomst: 'Transition payment', duur: 'Length of employment', duurTekst: (j: number, m: number) => `${j} years and ${m} months`, dienstjaren: 'Years of service for the calculation', max: 'Maximum',
+    afgetopt: 'The payment is capped at the statutory maximum (or one gross annual salary if higher).',
+    onbekend: (j: number) => `The maximum for ${j} has not yet been published; the 2026 maximum has been used.`,
+    disclaimer: 'Assumptions: dismissal at the employer’s initiative (or after not renewing a fixed-term contract) without seriously culpable conduct by the employee. Variable salary components are included in the monthly salary as an average. Not included: collective agreement provisions, deductible costs, successive employers and tax on the payment. No data is stored or sent.',
+  },
+  tr: {
+    soort: 'Hesaplama', titel: 'İşten çıkarmada geçiş tazminatı hesaplama', intro: 'Yasal geçiş tazminatını hesaplayın: yılın bir kısmı dahil, hizmet yılı başına aylık maaşın üçte biri.',
+    start: 'İlk iş günü', einde: 'İş sözleşmesinin bitiş tarihi', salaris: 'Tatil parası ve sabit ücret unsurları dahil brüt aylık maaş (€)',
+    uitkomst: 'Geçiş tazminatı', duur: 'Çalışma süresi', duurTekst: (j: number, m: number) => `${j} yıl ${m} ay`, dienstjaren: 'Hesaplama için hizmet yılı', max: 'Üst sınır',
+    afgetopt: 'Tazminat yasal üst sınırla (veya daha yüksekse bir brüt yıllık maaşla) sınırlandırılmıştır.',
+    onbekend: (j: number) => `${j} yılı için üst sınır henüz açıklanmadı; 2026 üst sınırı kullanıldı.`,
+    disclaimer: 'Varsayımlar: çalışanın ağır kusurlu davranışı olmaksızın işverenin girişimiyle (veya belirli süreli sözleşmenin uzatılmamasıyla) işten çıkarma. Değişken ücret unsurları aylık maaşa ortalama olarak dahil edilir. Dikkate alınmayanlar: toplu sözleşme hükümleri, düşülebilecek masraflar, ardışık işverenler ve tazminat üzerindeki vergi. Hiçbir veri saklanmaz veya gönderilmez.',
+  },
+}[taal];
+---
+
+<section class="rekenhulp" data-rekenhulp="transitievergoeding" data-taal={taal} data-duur={JSON.stringify(T.duurTekst(9991, 9992))} data-afgetopt={T.afgetopt} data-onbekend={T.onbekend(9993)} aria-labelledby={`${uid}-titel`}>
+  <div class="rekenhulp__kop">
+    <p class="rekenhulp__soort">{T.soort}</p>
+    <h3 id={`${uid}-titel`} class="rekenhulp__titel">{T.titel}</h3>
+    <p class="rh-inleiding">{T.intro}</p>
+  </div>
+
+  <div class="rekenhulp__invoer">
+    <div class="rh-raster">
+      <div class="rh-veld rh-veld--klein"><label for={`${uid}-s`}>{T.start}</label><input type="date" id={`${uid}-s`} data-in="start" value="2019-03-01" /></div>
+      <div class="rh-veld rh-veld--klein"><label for={`${uid}-e`}>{T.einde}</label><input type="date" id={`${uid}-e`} data-in="einde" value="2026-12-31" /></div>
+      <div class="rh-veld rh-veld--klein"><label for={`${uid}-m`}>{T.salaris}</label><input type="number" id={`${uid}-m`} data-in="salaris" min="0" step="100" value="4000" inputmode="numeric" /></div>
+    </div>
+  </div>
+
+  <div class="rekenhulp__uitkomst" aria-live="polite">
+    <p class="rh-kern__label">{T.uitkomst}</p>
+    <p class="rh-kern__bedrag" data-uit="vergoeding"></p>
+    <table class="rh-tabel">
+      <tbody>
+        <tr><th scope="row">{T.duur}</th><td data-uit="duur"></td></tr>
+        <tr><th scope="row">{T.dienstjaren}</th><td data-uit="dienstjaren"></td></tr>
+        <tr><th scope="row">{T.max}</th><td data-uit="max"></td></tr>
+      </tbody>
+    </table>
+    <p class="rh-veld__hint" data-uit="melding" hidden></p>
+  </div>
+
+  <p class="rekenhulp__disclaimer">{ALGEMENE_GRONDSLAGEN[taal]} {T.disclaimer}</p>
+</section>
+
+<style>
+  .rekenhulp input[type='date'] { width: 100%; padding: 12px 16px; border: 1px solid var(--rand-2); border-radius: 12px; font: inherit; color: var(--tekst); background: var(--achtergrond); }
+</style>
+
+<script>
+  import { transitievergoeding } from '../../lib/rekenhulpen/loon-vermogen';
+  import { euro, getal, type Taal } from '../../lib/rekenhulpen/taal';
+  const lees = (v: string) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+    return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : undefined;
+  };
+  document.querySelectorAll<HTMLElement>('[data-rekenhulp="transitievergoeding"]').forEach((el) => {
+    const taal = (el.dataset.taal ?? 'nl') as Taal;
+    const duurSjabloon: string = JSON.parse(el.dataset.duur ?? '""');
+    const inp = (k: string) => el.querySelector<HTMLInputElement>(`[data-in="${k}"]`)!;
+    const zet = (k: string, v: string) => (el.querySelector<HTMLElement>(`[data-uit="${k}"]`)!.textContent = v);
+    function update() {
+      const start = lees(inp('start').value);
+      const einde = lees(inp('einde').value);
+      if (!start || !einde || einde < start) return;
+      const u = transitievergoeding({ inDienst: start, einde, maandsalaris: Math.max(0, Number(inp('salaris').value) || 0) });
+      zet('vergoeding', euro(taal, u.vergoeding, 0));
+      zet('duur', duurSjabloon.replace('9991', String(u.jaren)).replace('9992', String(u.maanden)));
+      zet('dienstjaren', getal(taal, u.dienstjaren, 2));
+      zet('max', euro(taal, u.maximum, 0));
+      const m: string[] = [];
+      if (u.afgetopt) m.push(el.dataset.afgetopt ?? '');
+      if (!u.maxBekend) m.push((el.dataset.onbekend ?? '').replace('9993', String(u.maxJaar)));
+      const h = el.querySelector<HTMLElement>('[data-uit="melding"]')!;
+      h.hidden = m.length === 0;
+      h.textContent = m.join(' ');
+    }
+    el.querySelectorAll('input').forEach((i) => i.addEventListener('input', update));
+    update();
+  });
+</script>

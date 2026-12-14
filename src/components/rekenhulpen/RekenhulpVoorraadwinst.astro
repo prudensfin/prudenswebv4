@@ -1,0 +1,125 @@
+---
+/**
+ * Rekenhulp "Eliminatie van interne voorraadwinst". Berekening in de browser; geen opslag of tracking.
+ */
+import '../../styles/rekenhulp.css';
+import { ALGEMENE_GRONDSLAGEN } from '../../lib/rekenhulpen/register';
+import type { Taal } from '../../lib/rekenhulpen/taal';
+interface Props { taal?: Taal }
+const { taal = 'nl' } = Astro.props;
+const uid = `vw-${Math.random().toString(36).slice(2, 8)}`;
+const T = {
+  nl: {
+    soort: 'Rekenvoorbeeld', titel: 'Berekening interne voorraadwinst bij consolidatie', inkoop: 'Externe inkoopwaarde (€)', verkoop: 'Interne verkoopprijs (€)', pct: 'Voorraad nog binnen de groep',
+    schaal: ['0%', '50%', '100%'], caption: 'Eliminatie van niet-gerealiseerde interne winst',
+    rijen: ['Intern verkoopresultaat', 'Voorraadwaarde vóór consolidatie', 'Niet-gerealiseerd intern resultaat (eliminatie)', 'Geconsolideerde voorraadwaarde'],
+    hint: 'De interne verkoopprijs ligt onder de inkoopwaarde. Een intern verlies kan wijzen op een bijzondere waardevermindering en wordt niet zonder meer geëlimineerd.',
+    disclaimer: 'Vereenvoudigd voorbeeld zonder aanvullende voorraadwaardecorrecties, transportkosten, belastinglatenties of verschillen in kostprijzen. Er worden geen gegevens opgeslagen of verzonden.',
+  },
+  en: {
+    soort: 'Worked example', titel: 'Calculate intercompany inventory profit on consolidation', inkoop: 'External purchase value (€)', verkoop: 'Intercompany sales price (€)', pct: 'Inventory still within the group',
+    schaal: ['0%', '50%', '100%'], caption: 'Elimination of unrealised intercompany profit',
+    rijen: ['Intercompany sales result', 'Inventory value before consolidation', 'Unrealised intercompany result (elimination)', 'Consolidated inventory value'],
+    hint: 'The intercompany sales price is below the purchase value. An intercompany loss may indicate an impairment and is not automatically eliminated.',
+    disclaimer: 'Simplified example without additional inventory valuation adjustments, transport costs, deferred taxes or differences in cost prices. No data is stored or sent.',
+  },
+  tr: {
+    soort: 'Hesaplama örneği', titel: 'Konsolidasyonda grup içi stok kârı hesaplama', inkoop: 'Dış alış değeri (€)', verkoop: 'Grup içi satış fiyatı (€)', pct: 'Hâlâ grup içinde bulunan stok',
+    schaal: ['%0', '%50', '%100'], caption: 'Gerçekleşmemiş grup içi kârın elenmesi',
+    rijen: ['Grup içi satış sonucu', 'Konsolidasyon öncesi stok değeri', 'Gerçekleşmemiş grup içi sonuç (eleme)', 'Konsolide stok değeri'],
+    hint: 'Grup içi satış fiyatı alış değerinin altında. Grup içi bir zarar değer düşüklüğüne işaret edebilir ve doğrudan elenmez.',
+    disclaimer: 'Ek stok değerleme düzeltmeleri, nakliye maliyetleri, ertelenmiş vergiler veya maliyet farkları içermeyen basitleştirilmiş örnek. Hiçbir veri saklanmaz veya gönderilmez.',
+  },
+}[taal];
+---
+
+<section class="rekenhulp" data-rekenhulp="voorraadwinst" data-taal={taal} aria-labelledby={`${uid}-titel`}>
+  <div class="rekenhulp__kop">
+    <p class="rekenhulp__soort">{T.soort}</p>
+    <h3 id={`${uid}-titel`} class="rekenhulp__titel">{T.titel}</h3>
+  </div>
+
+  <div class="rekenhulp__invoer">
+    <div class="rh-raster">
+      <div class="rh-veld rh-veld--klein">
+        <label for={`${uid}-in`}>{T.inkoop}</label>
+        <input type="number" id={`${uid}-in`} data-in="inkoop" min="0" step="1000" value="100000" inputmode="numeric" />
+      </div>
+      <div class="rh-veld rh-veld--klein">
+        <label for={`${uid}-vk`}>{T.verkoop}</label>
+        <input type="number" id={`${uid}-vk`} data-in="verkoop" min="0" step="1000" value="150000" inputmode="numeric" />
+      </div>
+    </div>
+    <div class="rh-veld">
+      <label for={`${uid}-pct`}>{T.pct}</label>
+      <output for={`${uid}-pct`} class="rh-veld__waarde" data-uit="pct"></output>
+      <input type="range" id={`${uid}-pct`} data-in="pct" min="0" max="100" step="5" value="100" />
+      <div class="rh-veld__schaal" aria-hidden="true">{T.schaal.map((s) => <span>{s}</span>)}</div>
+    </div>
+  </div>
+
+  <div class="rekenhulp__uitkomst" aria-live="polite">
+    <table class="rh-tabel">
+      <caption class="sr-only">{T.caption}</caption>
+      <tbody>
+        <tr><th scope="row">{T.rijen[0]}</th><td data-uit="intern"></td></tr>
+        <tr><th scope="row">{T.rijen[1]}</th><td data-uit="voor"></td></tr>
+        <tr><th scope="row">{T.rijen[2]}</th><td data-uit="niet"></td></tr>
+        <tr class="rh-tabel__nadruk"><th scope="row">{T.rijen[3]}</th><td data-uit="gecons"></td></tr>
+      </tbody>
+    </table>
+    <p class="rh-toelichting" data-uit="tekst"></p>
+    <p class="rh-veld__hint" data-uit="hint" hidden>{T.hint}</p>
+  </div>
+
+  <p class="rekenhulp__disclaimer">
+    {ALGEMENE_GRONDSLAGEN[taal]} {T.disclaimer}
+  </p>
+</section>
+
+<script>
+  import { voorraadwinst } from '../../lib/rekenhulpen/consolidatie';
+  import { euro, pctGetal, type Taal } from '../../lib/rekenhulpen/taal';
+  const TEKST = {
+    nl: {
+      weg: (b: string) => `Uit het geconsolideerde resultaat en de voorraadwaardering wordt ${b} aan nog niet tegenover externe partijen gerealiseerde interne winst verwijderd.`,
+      buiten: (b: string) => ` Het deel dat al buiten de groep is verkocht (${b}) is vanuit de groep gerealiseerd en blijft in het resultaat.`,
+    },
+    en: {
+      weg: (b: string) => `${b} of intercompany profit not yet realised with external parties is removed from the consolidated result and the inventory valuation.`,
+      buiten: (b: string) => ` The part already sold outside the group (${b}) has been realised from the group's perspective and remains in the result.`,
+    },
+    tr: {
+      weg: (b: string) => `Konsolide sonuçtan ve stok değerlemesinden, dış taraflara karşı henüz gerçekleşmemiş ${b} tutarındaki grup içi kâr çıkarılır.`,
+      buiten: (b: string) => ` Grup dışına zaten satılmış olan kısım (${b}) grup açısından gerçekleşmiştir ve sonuçta kalır.`,
+    },
+  };
+
+  document.querySelectorAll<HTMLElement>('[data-rekenhulp="voorraadwinst"]').forEach((el) => {
+    const taal = (el.dataset.taal ?? 'nl') as Taal;
+    const X = TEKST[taal];
+    const euro0 = (n: number) => euro(taal, n, 0);
+    const inp = (k: string) => el.querySelector<HTMLInputElement>(`[data-in="${k}"]`)!;
+    const uit = (k: string) => el.querySelector<HTMLElement>(`[data-uit="${k}"]`)!;
+    const num = (k: string) => Math.max(0, Number(String(inp(k).value).replace(',', '.')) || 0);
+
+    function update() {
+      const r = inp('pct');
+      const pct = Number(r.value);
+      r.style.setProperty('--vul', `${pct}%`);
+      const u = voorraadwinst({ inkoop: num('inkoop'), verkoop: num('verkoop'), aanwezig: pct / 100 });
+      uit('pct').textContent = pctGetal(taal, pct, 0);
+      uit('intern').textContent = euro0(u.internResultaat);
+      uit('voor').textContent = euro0(u.voorraadVoor);
+      uit('niet').textContent = euro0(u.nietGerealiseerd);
+      uit('gecons').textContent = euro0(u.geconsolideerd);
+      const verlies = u.internResultaat < 0;
+      uit('hint').hidden = !verlies;
+      uit('tekst').textContent = verlies
+        ? ''
+        : X.weg(euro0(u.nietGerealiseerd)) + (u.gerealiseerd > 0 ? X.buiten(euro0(u.gerealiseerd)) : '');
+    }
+    el.querySelectorAll('input').forEach((i) => i.addEventListener('input', update));
+    update();
+  });
+</script>

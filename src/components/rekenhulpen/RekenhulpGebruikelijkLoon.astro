@@ -1,0 +1,104 @@
+---
+/** Toets "Gebruikelijk loon DGA". Berekening in de browser; drietalig. */
+import '../../styles/rekenhulp.css';
+import { ALGEMENE_GRONDSLAGEN } from '../../lib/rekenhulpen/register';
+import type { Taal } from '../../lib/rekenhulpen/taal';
+interface Props { taal?: Taal }
+const { taal = 'nl' } = Astro.props;
+const uid = `gl-${Math.random().toString(36).slice(2, 8)}`;
+const T = {
+  nl: {
+    soort: 'Toets', titel: 'Berekening gebruikelijk loon DGA', intro: 'Bepaal het salaris dat u als aanmerkelijkbelanghouder (DGA) minimaal uit uw B.V. moet ontvangen: het hoogste van drie bedragen.',
+    jaar: 'Belastingjaar', vergelijkbaar: 'Loon uit de meest vergelijkbare dienstbetrekking (€ per jaar)', werknemer: 'Hoogste loon van een andere werknemer bij de B.V. of een verbonden lichaam (€ per jaar)', huidig: 'Uw huidige of voorgenomen salaris (€ per jaar)',
+    uitkomst: 'Gebruikelijk loon', basis: { norm: 'Bepaald door het normbedrag', vergelijkbaar: 'Bepaald door de meest vergelijkbare dienstbetrekking', werknemer: 'Bepaald door het hoogste loon van een andere werknemer' },
+    rijNorm: 'Normbedrag', rijVerg: 'Meest vergelijkbare dienstbetrekking', rijWn: 'Hoogste loon andere werknemer', tekort: 'Verschil met uw salaris', ok: 'Uw salaris is minimaal gelijk aan het gebruikelijk loon.',
+    disclaimer: 'Uitgangspunten: de DGA werkt het hele jaar voltijds voor de B.V. Een lager salaris dan het normbedrag of de meest vergelijkbare dienstbetrekking is mogelijk als u aannemelijk maakt dat een lager loon gebruikelijk is; de Belastingdienst toetst dat. Niet meegenomen: bijzondere situaties zoals deeltijd, verlieslatende vennootschappen, de regeling voor innovatieve start-ups en de doorbetaaldloonregeling. Er worden geen gegevens opgeslagen of verzonden.',
+  },
+  en: {
+    soort: 'Check', titel: 'Calculate the customary salary for a director-major shareholder', intro: 'Determine the minimum salary you must receive from your B.V. as a substantial shareholder (DGA): the highest of three amounts.',
+    jaar: 'Tax year', vergelijkbaar: 'Salary from the most comparable employment (€ per year)', werknemer: 'Highest salary of another employee of the B.V. or an affiliated entity (€ per year)', huidig: 'Your current or planned salary (€ per year)',
+    uitkomst: 'Customary salary', basis: { norm: 'Determined by the standard amount', vergelijkbaar: 'Determined by the most comparable employment', werknemer: 'Determined by the highest salary of another employee' },
+    rijNorm: 'Standard amount', rijVerg: 'Most comparable employment', rijWn: 'Highest salary of another employee', tekort: 'Difference from your salary', ok: 'Your salary is at least equal to the customary salary.',
+    disclaimer: 'Assumptions: the DGA works full-time for the B.V. for the full year. A salary lower than the standard amount or the most comparable employment is possible if you demonstrate that a lower salary is customary; the Dutch Tax and Customs Administration assesses this. Not included: special situations such as part-time work, loss-making companies, the scheme for innovative start-ups and the passed-on salary scheme. No data is stored or sent.',
+  },
+  tr: {
+    soort: 'Test', titel: 'Yönetici büyük ortak (DGA) için olağan ücret hesaplama', intro: 'Önemli pay sahibi (DGA) olarak B.V.’nizden almanız gereken asgari ücreti belirleyin: üç tutarın en yükseği.',
+    jaar: 'Vergi yılı', vergelijkbaar: 'En benzer iş ilişkisindeki ücret (yıllık €)', werknemer: 'B.V.’deki veya bağlı bir kuruluştaki başka bir çalışanın en yüksek ücreti (yıllık €)', huidig: 'Mevcut veya planlanan ücretiniz (yıllık €)',
+    uitkomst: 'Olağan ücret', basis: { norm: 'Standart tutara göre belirlenir', vergelijkbaar: 'En benzer iş ilişkisine göre belirlenir', werknemer: 'Başka bir çalışanın en yüksek ücretine göre belirlenir' },
+    rijNorm: 'Standart tutar', rijVerg: 'En benzer iş ilişkisi', rijWn: 'Başka bir çalışanın en yüksek ücreti', tekort: 'Ücretinizle fark', ok: 'Ücretiniz en az olağan ücrete eşit.',
+    disclaimer: 'Varsayımlar: DGA tüm yıl B.V. için tam zamanlı çalışır. Daha düşük bir ücretin olağan olduğunu makul şekilde gösterirseniz standart tutardan veya en benzer iş ilişkisinden daha düşük bir ücret mümkündür; bunu Hollanda Vergi İdaresi değerlendirir. Dikkate alınmayanlar: yarı zamanlı çalışma, zarar eden şirketler, yenilikçi girişimler için düzenleme ve aktarılan ücret düzenlemesi gibi özel durumlar. Hiçbir veri saklanmaz veya gönderilmez.',
+  },
+}[taal];
+---
+
+<section class="rekenhulp" data-rekenhulp="gebruikelijk-loon" data-taal={taal} data-basis={JSON.stringify(T.basis)} data-ok={T.ok} aria-labelledby={`${uid}-titel`}>
+  <div class="rekenhulp__kop">
+    <p class="rekenhulp__soort">{T.soort}</p>
+    <h3 id={`${uid}-titel`} class="rekenhulp__titel">{T.titel}</h3>
+    <p class="rh-inleiding">{T.intro}</p>
+  </div>
+
+  <fieldset class="rekenhulp__jaren">
+    <legend class="sr-only">{T.jaar}</legend>
+    <label><input type="radio" name={`${uid}-jaar`} value="2026" /><span>2026</span></label>
+    <label><input type="radio" name={`${uid}-jaar`} value="2027" checked /><span>2027</span></label>
+  </fieldset>
+
+  <div class="rekenhulp__invoer">
+    <div class="rh-raster">
+      <div class="rh-veld rh-veld--klein"><label for={`${uid}-v`}>{T.vergelijkbaar}</label><input type="number" id={`${uid}-v`} data-in="vergelijkbaar" min="0" step="1000" value="55000" inputmode="numeric" /></div>
+      <div class="rh-veld rh-veld--klein"><label for={`${uid}-w`}>{T.werknemer}</label><input type="number" id={`${uid}-w`} data-in="werknemer" min="0" step="1000" value="0" inputmode="numeric" /></div>
+      <div class="rh-veld rh-veld--klein"><label for={`${uid}-h`}>{T.huidig}</label><input type="number" id={`${uid}-h`} data-in="huidig" min="0" step="1000" value="50000" inputmode="numeric" /></div>
+    </div>
+  </div>
+
+  <div class="rekenhulp__uitkomst" aria-live="polite">
+    <p class="rh-kern__label">{T.uitkomst}</p>
+    <p class="rh-kern__bedrag" data-uit="gl"></p>
+    <p class="rh-veld__hint" data-uit="basis"></p>
+    <table class="rh-tabel">
+      <tbody>
+        <tr data-rij="norm"><th scope="row">{T.rijNorm}</th><td data-uit="norm"></td></tr>
+        <tr data-rij="vergelijkbaar"><th scope="row">{T.rijVerg}</th><td data-uit="vergelijkbaar"></td></tr>
+        <tr data-rij="werknemer"><th scope="row">{T.rijWn}</th><td data-uit="werknemer"></td></tr>
+        <tr class="rh-tabel__nadruk"><th scope="row">{T.tekort}</th><td data-uit="tekort"></td></tr>
+      </tbody>
+    </table>
+    <p class="rh-toelichting" data-uit="ok" hidden></p>
+  </div>
+
+  <p class="rekenhulp__disclaimer">{ALGEMENE_GRONDSLAGEN[taal]} {T.disclaimer}</p>
+</section>
+
+<style>
+  .rekenhulp tr.is-bepalend th, .rekenhulp tr.is-bepalend td { font-weight: 700; color: var(--petrol-dark); }
+</style>
+
+<script>
+  import { gebruikelijkLoon, type Jaar } from '../../lib/rekenhulpen/personeel-fiscaal';
+  import { euro, type Taal } from '../../lib/rekenhulpen/taal';
+
+  document.querySelectorAll<HTMLElement>('[data-rekenhulp="gebruikelijk-loon"]').forEach((el) => {
+    const taal = (el.dataset.taal ?? 'nl') as Taal;
+    const basisTekst: Record<string, string> = JSON.parse(el.dataset.basis ?? '{}');
+    const e0 = (n: number) => euro(taal, n, 0);
+    const num = (k: string) => Math.max(0, Number(el.querySelector<HTMLInputElement>(`[data-in="${k}"]`)!.value) || 0);
+    const zet = (k: string, v: string) => (el.querySelector<HTMLElement>(`[data-uit="${k}"]`)!.textContent = v);
+    function update() {
+      const jaar = Number(el.querySelector<HTMLInputElement>('input[name$="-jaar"]:checked')!.value) as Jaar;
+      const u = gebruikelijkLoon({ jaar, vergelijkbaar: num('vergelijkbaar'), werknemer: num('werknemer'), huidig: num('huidig') });
+      zet('gl', e0(u.gebruikelijk));
+      zet('basis', basisTekst[u.basis] ?? '');
+      zet('norm', e0(u.norm));
+      zet('vergelijkbaar', e0(num('vergelijkbaar')));
+      zet('werknemer', e0(num('werknemer')));
+      zet('tekort', e0(u.tekort));
+      el.querySelectorAll<HTMLElement>('[data-rij]').forEach((tr) => tr.classList.toggle('is-bepalend', tr.dataset.rij === u.basis));
+      const ok = el.querySelector<HTMLElement>('[data-uit="ok"]')!;
+      ok.hidden = u.tekort > 0;
+      ok.textContent = el.dataset.ok ?? '';
+    }
+    el.querySelectorAll('input').forEach((i) => i.addEventListener('input', update));
+    update();
+  });
+</script>

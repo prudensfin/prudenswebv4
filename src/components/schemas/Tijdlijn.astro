@@ -1,0 +1,70 @@
+---
+/**
+ * Eenvoudige procesweergave voor artikelen.
+ * - verticaal: genummerde tijdlijn (01, 02, …)
+ * - horizontaal: vier of meer fasen naast elkaar met pijlen (op mobiel onder elkaar)
+ */
+export interface Stap {
+  titel: string;
+  tekst: string;
+  wie?: string;
+  wanneer?: string;
+}
+interface Props {
+  variant: 'verticaal' | 'horizontaal';
+  titel?: string;
+  stappen: Stap[];
+  onderschrift?: string;
+}
+const { variant, titel, stappen, onderschrift } = Astro.props;
+const nr = (i: number) => String(i + 1).padStart(2, '0');
+---
+
+<figure class={`tijdlijn tijdlijn--${variant}`}>
+  {titel && <figcaption class="tijdlijn__titel">{titel}</figcaption>}
+  <ol class="tijdlijn__stappen">
+    {
+      stappen.map((s, i) => (
+        <li class="tijdlijn__stap">
+          <span class="tijdlijn__nr" aria-hidden="true">{nr(i)}</span>
+          <div class="tijdlijn__inhoud">
+            <p class="tijdlijn__kop">{s.titel}</p>
+            {s.wie && <p class="tijdlijn__wie">{s.wie}</p>}
+            <p class="tijdlijn__tekst">{s.tekst}</p>
+            {s.wanneer && <p class="tijdlijn__wanneer">{s.wanneer}</p>}
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+  {onderschrift && <p class="tijdlijn__onderschrift">{onderschrift}</p>}
+</figure>
+
+<style>
+  .tijdlijn { margin: 36px 0; padding: 30px 32px; background: #fff; border: 1px solid var(--rand); border-radius: 18px; }
+  .tijdlijn p { margin: 0 !important; }
+  .tijdlijn__titel { font-family: var(--font-kop); font-size: 1.45rem; font-weight: 600; color: var(--petrol-dark); margin-bottom: 22px; }
+  .tijdlijn__stappen { list-style: none; margin: 0 !important; padding: 0; }
+  .tijdlijn__stap { margin: 0 !important; }
+  .tijdlijn__stap::before { display: none !important; }
+  .tijdlijn__nr { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--petrol); color: #fff; font-weight: 700; font-size: 0.95rem; flex: none; }
+  .tijdlijn__kop { font-weight: 700; color: var(--petrol-dark); font-size: 1.05rem; }
+  .tijdlijn__wie { font-size: 0.82rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--zeegroen-donker, #3e8f8b); margin-top: 2px !important; }
+  .tijdlijn__tekst { color: var(--tekst-2); font-size: 0.95rem; margin-top: 4px !important; }
+  .tijdlijn__wanneer { margin-top: 10px !important; display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--mint); color: var(--petrol-dark); font-size: 0.82rem; font-weight: 600; }
+  .tijdlijn__onderschrift { margin-top: 20px !important; color: var(--tekst-3); font-size: 0.9rem; }
+
+  .tijdlijn--verticaal .tijdlijn__stappen { display: grid; gap: 0; }
+  .tijdlijn--verticaal .tijdlijn__stap { display: flex; gap: 18px; position: relative; padding-bottom: 22px; }
+  .tijdlijn--verticaal .tijdlijn__stap:not(:last-child)::after { content: ''; position: absolute; left: 21px; top: 50px; bottom: 4px; width: 2px; background: var(--zeegroen); opacity: 0.5; }
+  .tijdlijn--verticaal .tijdlijn__inhoud { padding-top: 9px; }
+
+  .tijdlijn--horizontaal .tijdlijn__stappen { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; }
+  .tijdlijn--horizontaal .tijdlijn__stap { position: relative; padding: 18px; border-radius: 14px; background: var(--achtergrond); display: grid; gap: 10px; align-content: start; }
+  .tijdlijn--horizontaal .tijdlijn__stap:not(:last-child)::after { content: '→'; position: absolute; right: -14px; top: 26px; color: var(--zeegroen); font-size: 1.2rem; }
+  .tijdlijn--horizontaal .tijdlijn__nr { width: 36px; height: 36px; font-size: 0.85rem; }
+  @media (max-width: 760px) {
+    .tijdlijn { padding: 24px 20px; }
+    .tijdlijn--horizontaal .tijdlijn__stap:not(:last-child)::after { content: '↓'; right: auto; left: 50%; top: auto; bottom: -18px; }
+  }
+</style>

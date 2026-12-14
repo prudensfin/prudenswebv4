@@ -1,0 +1,176 @@
+---
+/** Rekenhulp "Analyseer uw financiële positie" (artikel De jaarrekening). Berekening in de browser. */
+import '../../styles/rekenhulp.css';
+import { ALGEMENE_GRONDSLAGEN } from '../../lib/rekenhulpen/register';
+import type { Taal } from '../../lib/rekenhulpen/taal';
+interface Props { taal?: Taal }
+const { taal = 'nl' } = Astro.props;
+const uid = `kg-${Math.random().toString(36).slice(2, 8)}`;
+const T = {
+  nl: {
+    soort: 'Rekenhulp', titel: 'Berekening financiële kengetallen: solvabiliteit, liquiditeit en marge', intro: 'Voer enkele gegevens uit uw jaarrekening in en zie direct de belangrijkste kengetallen.',
+    velden: ['Balanstotaal (€)', 'Eigen vermogen (€)', 'Vlottende activa (€)', 'Waarvan voorraden (€)', 'Kortlopende schulden (€)', 'Netto-omzet (€)', 'Nettowinst (€)'],
+    solv: 'Solvabiliteit', solvF: 'Eigen vermogen / balanstotaal', current: 'Current ratio', currentF: 'Vlottende activa / kortlopende schulden',
+    quick: 'Quick ratio', quickF: '(Vlottende activa − voorraden) / kortlopende schulden', marge: 'Nettowinstmarge', margeF: 'Nettowinst / netto-omzet',
+    ev: 'Eigen vermogen', vv: 'Vreemd vermogen', wk: 'Netto werkkapitaal', wkF: 'Vlottende activa minus kortlopende schulden.',
+    disclaimer: 'Financiële kengetallen moeten in samenhang worden beoordeeld. Er bestaat geen universele norm die voor iedere onderneming of sector geldt. Deze berekeningen vormen geen volledige krediet- of continuïteitsbeoordeling. Er worden geen gegevens opgeslagen of verzonden.',
+  },
+  en: {
+    soort: 'Calculator', titel: 'Calculate financial ratios: solvency, liquidity and margin', intro: 'Enter a few figures from your annual accounts and immediately see the key financial ratios.',
+    velden: ['Balance sheet total (€)', 'Equity (€)', 'Current assets (€)', 'Of which inventories (€)', 'Current liabilities (€)', 'Net turnover (€)', 'Net profit (€)'],
+    solv: 'Solvency', solvF: 'Equity / balance sheet total', current: 'Current ratio', currentF: 'Current assets / current liabilities',
+    quick: 'Quick ratio', quickF: '(Current assets − inventories) / current liabilities', marge: 'Net profit margin', margeF: 'Net profit / net turnover',
+    ev: 'Equity', vv: 'Liabilities', wk: 'Net working capital', wkF: 'Current assets minus current liabilities.',
+    disclaimer: 'Financial ratios must be assessed in context. There is no universal standard that applies to every company or sector. These calculations are not a full credit or going-concern assessment. No data is stored or sent.',
+  },
+  tr: {
+    soort: 'Hesaplama', titel: 'Finansal oran hesaplama: özkaynak, likidite ve marj', intro: 'Yıllık hesaplarınızdan birkaç veri girin ve en önemli finansal oranları hemen görün.',
+    velden: ['Bilanço toplamı (€)', 'Özkaynak (€)', 'Dönen varlıklar (€)', 'Bunun stoklar kısmı (€)', 'Kısa vadeli borçlar (€)', 'Net satışlar (€)', 'Net kâr (€)'],
+    solv: 'Özkaynak oranı', solvF: 'Özkaynak / bilanço toplamı', current: 'Cari oran', currentF: 'Dönen varlıklar / kısa vadeli borçlar',
+    quick: 'Likidite oranı', quickF: '(Dönen varlıklar − stoklar) / kısa vadeli borçlar', marge: 'Net kâr marjı', margeF: 'Net kâr / net satışlar',
+    ev: 'Özkaynak', vv: 'Yabancı kaynak', wk: 'Net işletme sermayesi', wkF: 'Dönen varlıklar eksi kısa vadeli borçlar.',
+    disclaimer: 'Finansal oranlar birlikte değerlendirilmelidir. Her şirket veya sektör için geçerli evrensel bir norm yoktur. Bu hesaplamalar tam bir kredi veya süreklilik değerlendirmesi değildir. Hiçbir veri saklanmaz veya gönderilmez.',
+  },
+}[taal];
+const velden = [
+  { k: 'balanstotaal', v: 1_000_000 },
+  { k: 'eigenVermogen', v: 400_000 },
+  { k: 'vlottendeActiva', v: 600_000 },
+  { k: 'voorraden', v: 150_000 },
+  { k: 'kortlopendeSchulden', v: 400_000 },
+  { k: 'omzet', v: 2_000_000 },
+  { k: 'nettowinst', v: 200_000 },
+].map((f, i) => ({ ...f, label: T.velden[i] }));
+---
+
+<section class="rekenhulp" data-rekenhulp="kengetallen" data-taal={taal} aria-labelledby={`${uid}-titel`}>
+  <div class="rekenhulp__kop">
+    <p class="rekenhulp__soort">{T.soort}</p>
+    <h3 id={`${uid}-titel`} class="rekenhulp__titel">{T.titel}</h3>
+    <p class="rh-inleiding">{T.intro}</p>
+  </div>
+
+  <div class="rekenhulp__invoer">
+    <div class="rh-raster">
+      {
+        velden.map((f) => (
+          <div class="rh-veld rh-veld--klein">
+            <label for={`${uid}-${f.k}`}>{f.label}</label>
+            <input type="number" id={`${uid}-${f.k}`} data-in={f.k} step="10000" value={f.v} inputmode="numeric" />
+          </div>
+        ))
+      }
+    </div>
+  </div>
+
+  <div class="rekenhulp__uitkomst" aria-live="polite">
+    <div class="rh-kg">
+      <div><p class="rh-kg__label">{T.solv}</p><p class="rh-kg__waarde" data-uit="solv"></p><p class="rh-kg__formule">{T.solvF}</p></div>
+      <div><p class="rh-kg__label">{T.current}</p><p class="rh-kg__waarde" data-uit="current"></p><p class="rh-kg__formule">{T.currentF}</p></div>
+      <div><p class="rh-kg__label">{T.quick}</p><p class="rh-kg__waarde" data-uit="quick"></p><p class="rh-kg__formule">{T.quickF}</p></div>
+      <div><p class="rh-kg__label">{T.marge}</p><p class="rh-kg__waarde" data-uit="marge"></p><p class="rh-kg__formule">{T.margeF}</p></div>
+    </div>
+
+    <div class="rh-stapel" role="img" data-uit="stapel-label">
+      <span class="kl-1" data-uit="balk-ev"></span><span class="kl-4" data-uit="balk-vv"></span>
+    </div>
+    <ul class="rh-kg__legenda">
+      <li><i class="kl-1"></i> {T.ev} <strong data-uit="ev"></strong></li>
+      <li><i class="kl-4"></i> {T.vv} <strong data-uit="vv"></strong></li>
+    </ul>
+
+    <div class="rh-kg__wk">
+      <p class="rh-kg__label">{T.wk}</p>
+      <p class="rh-kg__waarde" data-uit="wk"></p>
+      <p class="rh-kg__formule">{T.wkF}</p>
+    </div>
+    <p class="rh-veld__hint" data-uit="hint" hidden></p>
+  </div>
+
+  <p class="rekenhulp__disclaimer">
+    {ALGEMENE_GRONDSLAGEN[taal]} {T.disclaimer}
+  </p>
+</section>
+
+<style>
+  .rh-kg { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+  .rh-kg > div, .rh-kg__wk { padding: 18px 20px; border: 1px solid var(--rand); border-radius: 14px; background: #fff; }
+  .rh-kg p { margin: 0 !important; }
+  .rh-kg__label { font-size: 0.9rem; color: var(--tekst-3); }
+  .rh-kg__waarde { font-family: var(--font-kop); font-size: clamp(2rem, 4.5vw, 2.6rem); font-weight: 600; line-height: 1.15; color: var(--petrol-dark); margin: 4px 0 !important; }
+  .rh-kg__formule { font-size: 0.84rem; color: var(--tekst-3); }
+  .rh-kg__legenda { list-style: none; margin: 12px 0 0 !important; padding: 0; display: grid; gap: 6px; }
+  .rh-kg__legenda li { margin: 0 !important; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+  .rh-kg__legenda li::before { display: none; }
+  .rh-kg__legenda i { width: 10px; height: 10px; border-radius: 50%; }
+  .rh-kg__legenda strong { margin-left: auto; }
+  .rh-kg__wk { margin-top: 20px; }
+</style>
+
+<script>
+  import { kengetallen } from '../../lib/rekenhulpen/jaarrekening';
+  import { euro, pct as pctT, getal, type Taal } from '../../lib/rekenhulpen/taal';
+  const TEKST = {
+    nl: {
+      aria: (a: string, b: string) => `Eigen vermogen ${a} en vreemd vermogen ${b} van het balanstotaal`,
+      negatief: 'Het eigen vermogen is negatief. Dat vraagt bijzondere aandacht voor de continuïteit en, bij een B.V., voor de uitkeringstoets.',
+      voorraad: 'De voorraden zijn hoger dan de vlottende activa; voorraden maken deel uit van de vlottende activa.',
+      vlottend: 'De vlottende activa zijn hoger dan het balanstotaal.',
+    },
+    en: {
+      aria: (a: string, b: string) => `Equity ${a} and liabilities ${b} of the balance sheet total`,
+      negatief: 'Equity is negative. This requires particular attention to going concern and, for a B.V., to the distribution test.',
+      voorraad: 'Inventories exceed current assets; inventories are part of current assets.',
+      vlottend: 'Current assets exceed the balance sheet total.',
+    },
+    tr: {
+      aria: (a: string, b: string) => `Bilanço toplamının ${a} kadarı özkaynak, ${b} kadarı yabancı kaynak`,
+      negatief: 'Özkaynak negatif. Bu durum süreklilik ve bir B.V. için dağıtım testi bakımından özel dikkat gerektirir.',
+      voorraad: 'Stoklar dönen varlıklardan yüksek; stoklar dönen varlıkların bir parçasıdır.',
+      vlottend: 'Dönen varlıklar bilanço toplamından yüksek.',
+    },
+  };
+
+  document.querySelectorAll<HTMLElement>('[data-rekenhulp="kengetallen"]').forEach((el) => {
+    const taal = (el.dataset.taal ?? 'nl') as Taal;
+    const X = TEKST[taal];
+    const euro0 = (n: number) => euro(taal, n, 0);
+    const pct = (n: number | null) => (n === null ? '–' : pctT(taal, n, 1));
+    const ratio = (n: number | null) => (n === null ? '–' : getal(taal, n, 2));
+    const num = (k: string) => Number(el.querySelector<HTMLInputElement>(`[data-in="${k}"]`)!.value) || 0;
+    const uit = (k: string) => el.querySelector<HTMLElement>(`[data-uit="${k}"]`)!;
+
+    function update() {
+      const b = {
+        balanstotaal: Math.max(0, num('balanstotaal')),
+        eigenVermogen: num('eigenVermogen'),
+        vlottendeActiva: Math.max(0, num('vlottendeActiva')),
+        voorraden: Math.max(0, num('voorraden')),
+        kortlopendeSchulden: Math.max(0, num('kortlopendeSchulden')),
+        omzet: Math.max(0, num('omzet')),
+        nettowinst: num('nettowinst'),
+      };
+      const k = kengetallen(b);
+      uit('solv').textContent = pct(k.solvabiliteit);
+      uit('current').textContent = ratio(k.currentRatio);
+      uit('quick').textContent = ratio(k.quickRatio);
+      uit('marge').textContent = pct(k.nettowinstmarge);
+      uit('wk').textContent = euro0(k.werkkapitaal);
+      uit('ev').textContent = euro0(b.eigenVermogen);
+      uit('vv').textContent = euro0(k.vreemdVermogen);
+      const aandeel = b.balanstotaal > 0 ? Math.min(100, Math.max(0, (b.eigenVermogen / b.balanstotaal) * 100)) : 0;
+      uit('balk-ev').style.width = `${aandeel}%`;
+      uit('balk-vv').style.width = `${100 - aandeel}%`;
+      uit('stapel-label').setAttribute('aria-label', X.aria(pctT(taal, Math.round(aandeel) / 100, 0), pctT(taal, Math.round(100 - aandeel) / 100, 0)));
+      const meldingen: string[] = [];
+      if (b.eigenVermogen < 0) meldingen.push(X.negatief);
+      if (b.voorraden > b.vlottendeActiva) meldingen.push(X.voorraad);
+      if (b.vlottendeActiva > b.balanstotaal) meldingen.push(X.vlottend);
+      const hint = uit('hint');
+      hint.hidden = meldingen.length === 0;
+      hint.textContent = meldingen.join(' ');
+    }
+    el.querySelectorAll('input').forEach((i) => i.addEventListener('input', update));
+    update();
+  });
+</script>

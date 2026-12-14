@@ -1,0 +1,128 @@
+---
+/** Rendert een tool op id (gebruikt door artikelen en de eigen rekenhulppagina's). */
+import type { RekenhulpId } from '../../lib/rekenhulpen/register';
+import RekenhulpEenmanszaakBV from './RekenhulpEenmanszaakBV.astro';
+import RekenhulpWerkgeverslasten from './RekenhulpWerkgeverslasten.astro';
+import RekenhulpGroottetoets from './RekenhulpGroottetoets.astro';
+import RekenhulpVoorraadwinst from './RekenhulpVoorraadwinst.astro';
+import RekenhulpDividend from './RekenhulpDividend.astro';
+import RekenhulpVerkoop from './RekenhulpVerkoop.astro';
+import RekenhulpFiscaleEenheid from './RekenhulpFiscaleEenheid.astro';
+import OverzichtPublicatie from './OverzichtPublicatie.astro';
+import RekenhulpGrootteklasse from './RekenhulpGrootteklasse.astro';
+import PlannerJaarrekeningtermijnen from './PlannerJaarrekeningtermijnen.astro';
+import RekenhulpKengetallen from './RekenhulpKengetallen.astro';
+import RekenhulpTonnage from './RekenhulpTonnage.astro';
+import RekenhulpTonnageVergelijking from './RekenhulpTonnageVergelijking.astro';
+import RekenhulpAssetCrewSplit from './RekenhulpAssetCrewSplit.astro';
+import RekenhulpInkomstenbelasting from './RekenhulpInkomstenbelasting.astro';
+import RekenhulpExpat from './RekenhulpExpat.astro';
+import RekenhulpWkr from './RekenhulpWkr.astro';
+import RekenhulpGebruikelijkLoon from './RekenhulpGebruikelijkLoon.astro';
+import RekenhulpBox3 from './RekenhulpBox3.astro';
+import RekenhulpBijtelling from './RekenhulpBijtelling.astro';
+import RekenhulpTransitievergoeding from './RekenhulpTransitievergoeding.astro';
+import RekenhulpNettoBruto from './RekenhulpNettoBruto.astro';
+import ToetsKor from './ToetsKor.astro';
+import PlannerBtwAangifte from './PlannerBtwAangifte.astro';
+import ToetsPlaatsVanDienst from './ToetsPlaatsVanDienst.astro';
+import RekenhulpAfschrijving from './RekenhulpAfschrijving.astro';
+import RekenhulpWaardering from './RekenhulpWaardering.astro';
+import RekenhulpInbreng from './RekenhulpInbreng.astro';
+import RekenhulpTce from './RekenhulpTce.astro';
+import RekenhulpAfdrachtZeevaart from './RekenhulpAfdrachtZeevaart.astro';
+
+import { REKENHULPEN, rekenhulpPathIn } from '../../lib/rekenhulpen/register';
+import type { Lang } from '../../i18n';
+import { DETAILS } from '../../lib/rekenhulpen/details';
+import { DETAILS_VERTALING } from '../../lib/rekenhulpen/details-vertaling';
+
+interface Props {
+  id: RekenhulpId;
+  /** In een artikel: anker en link naar de zelfstandige pagina. */
+  inArtikel?: boolean;
+  /** Taalversie waarbinnen de link naar de zelfstandige pagina moet blijven. */
+  taal?: Lang;
+  /** Taal van de inhoud (standaard gelijk aan taal; anders bij een onvertaald artikel). */
+  inhoud?: Lang;
+}
+const { id, inArtikel = false, taal = 'nl' } = Astro.props;
+const inhoud = Astro.props.inhoud ?? taal;
+const info = REKENHULPEN.find((r) => r.id === id)!;
+const voorlopig = inhoud === 'nl' ? DETAILS[id]?.voorlopig2027 : DETAILS_VERTALING[id][inhoud].voorlopig2027;
+const W = {
+  nl: { titel: 'Voorlopige fiscale parameters 2027', noot: 'Deze cijfers zijn nog niet definitief en worden na vaststelling gecontroleerd.', los: 'Open als losse tool →' },
+  en: { titel: 'Provisional tax parameters 2027', noot: 'These figures are not yet final and will be checked once adopted.', los: 'Open as a standalone tool →' },
+  tr: { titel: '2027 için geçici vergi parametreleri', noot: 'Bu rakamlar henüz kesin değildir ve kesinleştikten sonra kontrol edilecektir.', los: 'Bağımsız araç olarak aç →' },
+}[inhoud];
+---
+
+<div class="hm-wrap" id={inArtikel ? `hulpmiddel-${id}` : undefined} data-hm-wrap>
+
+{id === 'eenmanszaak-bv' && <RekenhulpEenmanszaakBV taal={inhoud} />}
+{id === 'werkgeverslasten' && <RekenhulpWerkgeverslasten taal={inhoud} />}
+{id === 'groottetoets' && <RekenhulpGroottetoets taal={inhoud} />}
+{id === 'voorraadwinst' && <RekenhulpVoorraadwinst taal={inhoud} />}
+{id === 'dividend' && <RekenhulpDividend taal={inhoud} />}
+{id === 'verkoop' && <RekenhulpVerkoop taal={inhoud} />}
+{id === 'fiscale-eenheid' && <RekenhulpFiscaleEenheid taal={inhoud} />}
+{id === 'publicatie-grootteklasse' && <OverzichtPublicatie taal={inhoud} />}
+{id === 'grootteklasse' && <RekenhulpGrootteklasse taal={inhoud} />}
+{id === 'jaarrekeningtermijnen' && <PlannerJaarrekeningtermijnen taal={inhoud} />}
+{id === 'kengetallen' && <RekenhulpKengetallen taal={inhoud} />}
+{id === 'tonnage' && <RekenhulpTonnage taal={inhoud} />}
+{id === 'tonnage-vergelijking' && <RekenhulpTonnageVergelijking taal={inhoud} />}
+{id === 'asset-crew-split' && <RekenhulpAssetCrewSplit taal={inhoud} />}
+{id === 'inkomstenbelasting' && <RekenhulpInkomstenbelasting taal={inhoud} />}
+{id === 'expatregeling' && <RekenhulpExpat taal={inhoud} />}
+{id === 'werkkostenregeling' && <RekenhulpWkr taal={inhoud} />}
+{id === 'gebruikelijk-loon' && <RekenhulpGebruikelijkLoon taal={inhoud} />}
+{id === 'box3' && <RekenhulpBox3 taal={inhoud} />}
+{id === 'bijtelling' && <RekenhulpBijtelling taal={inhoud} />}
+{id === 'transitievergoeding' && <RekenhulpTransitievergoeding taal={inhoud} />}
+{id === 'netto-bruto' && <RekenhulpNettoBruto taal={inhoud} />}
+{id === 'kor' && <ToetsKor taal={inhoud} />}
+{id === 'btw-aangifte' && <PlannerBtwAangifte taal={inhoud} />}
+{id === 'plaats-van-dienst' && <ToetsPlaatsVanDienst taal={inhoud} />}
+{id === 'afschrijving' && <RekenhulpAfschrijving taal={inhoud} />}
+{id === 'waardering' && <RekenhulpWaardering taal={inhoud} />}
+{id === 'inbreng' && <RekenhulpInbreng taal={inhoud} />}
+{id === 'tce' && <RekenhulpTce taal={inhoud} />}
+{id === 'afdracht-zeevaart' && <RekenhulpAfdrachtZeevaart taal={inhoud} />}
+{
+  voorlopig && (
+    <aside class="hm-voorlopig" data-voorlopig hidden>
+      <p class="hm-voorlopig__titel">{W.titel}</p>
+      <ul>{voorlopig.map((v) => <li>{v}</li>)}</ul>
+      <p class="hm-voorlopig__noot">{W.noot}</p>
+    </aside>
+  )
+}
+{inArtikel && <p class="hm-los"><a href={rekenhulpPathIn(taal, info)}>{W.los}</a></p>}
+</div>
+
+<style>
+  .hm-wrap { scroll-margin-top: 110px; }
+  .hm-voorlopig { margin: -12px 0 24px; padding: 16px 20px; background: #f7f1ea; border-left: 4px solid #b9874a; border-radius: 0 12px 12px 0; font-size: 15px; color: var(--tekst-2); }
+  .hm-voorlopig[hidden] { display: none; }
+  .hm-voorlopig p, .hm-voorlopig ul { margin: 0 !important; }
+  .hm-voorlopig__titel { font-weight: 700; color: #8a5a1f; }
+  .hm-voorlopig ul { padding-left: 18px !important; margin-top: 6px !important; }
+  .hm-voorlopig li { margin: 3px 0 !important; }
+  .hm-voorlopig__noot { margin-top: 6px !important; font-size: 13px; color: var(--tekst-3); }
+  .hm-los { margin: -8px 0 28px !important; font-size: 15px; text-align: right; }
+  .hm-los a { color: var(--petrol); }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-hm-wrap]').forEach((w) => {
+    const blok = w.querySelector<HTMLElement>('[data-voorlopig]');
+    if (!blok) return;
+    const zet = () => {
+      const gekozen = w.querySelector<HTMLInputElement>('.rekenhulp__jaren input:checked');
+      blok.hidden = gekozen?.value !== '2027';
+    };
+    w.addEventListener('change', zet);
+    zet();
+  });
+</script>

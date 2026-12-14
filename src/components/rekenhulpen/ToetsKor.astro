@@ -1,0 +1,117 @@
+---
+/** Tool "Toets kleineondernemersregeling (KOR)". Berekening in de browser; drietalig. */
+import '../../styles/rekenhulp.css';
+import { ALGEMENE_GRONDSLAGEN } from '../../lib/rekenhulpen/register';
+import type { Taal } from '../../lib/rekenhulpen/taal';
+interface Props { taal?: Taal }
+const { taal = 'nl' } = Astro.props;
+const uid = `kor-${Math.random().toString(36).slice(2, 8)}`;
+const T = {
+  nl: {
+    soort: 'Toets', titel: 'Toets kleineondernemersregeling (KOR)', intro: 'Toets of uw omzet binnen de grens van € 20.000 blijft en zie per wanneer u zich uiterlijk kunt aanmelden.',
+    vorig: 'Omzet vorig kalenderjaar (excl. btw)', verwacht: 'Verwachte omzet dit kalenderjaar (excl. btw)', datum: 'Datum van aanmelding',
+    hint: 'Telt mee: omzet belast met Nederlandse btw (ook 0% en binnenlands verlegd) en vrijgestelde omzet uit onroerende zaken, financiële diensten en verzekeringen. Telt niet mee: verkoop van bedrijfsmiddelen, prestaties belast in het buitenland en overige vrijgestelde omzet.',
+    ja: 'U voldoet aan de omzetgrens', nee: 'U voldoet niet aan de omzetgrens',
+    jaTekst: 'Zowel de omzet van vorig jaar als de verwachte omzet van dit jaar is niet hoger dan € 20.000.',
+    neeVorig: 'De omzet van vorig jaar is hoger dan € 20.000. U kunt pas deelnemen als de omzet in het jaar van aanmelding én het jaar daarvoor niet hoger is.',
+    neeVerwacht: 'De verwachte omzet van dit jaar is hoger dan € 20.000. Bij deelname zou u zich moeten afmelden zodra de grens wordt overschreden.',
+    ingang: 'Vroegste ingangsdatum', uiterlijk: 'Aanmelding uiterlijk binnen bij de Belastingdienst', ruimte: 'Ruimte tot de omzetgrens dit jaar',
+    overschrijding: 'Overschrijdt u tijdens het jaar de € 20.000, dan rekent u btw vanaf de levering of dienst waarmee u de grens passeert, over het volledige bedrag daarvan, en meldt u zich direct af. Na afmelding kunt u pas weer deelnemen na afloop van het lopende en het volgende kalenderjaar.',
+    disclaimer: 'Uitgangspunten: Nederlandse ondernemer die alleen in Nederland is gevestigd; de ingangsdatum is de eerste dag van een kwartaal en de aanmelding moet uiterlijk 4 weken daarvoor binnen zijn. Niet meegenomen: de Europese KOR (omzet in andere EU-landen), de gevolgen voor herziening van voorbelasting op bedrijfsmiddelen en de vraag of deelname voordelig is. Er worden geen gegevens opgeslagen of verzonden.',
+  },
+  en: {
+    soort: 'Check', titel: 'Check the small business scheme (KOR)', intro: 'Check whether your turnover stays within the € 20,000 limit and see the earliest date from which you can register.',
+    vorig: 'Turnover previous calendar year (excl. VAT)', verwacht: 'Expected turnover this calendar year (excl. VAT)', datum: 'Date of registration',
+    hint: 'Included: turnover subject to Dutch VAT (including 0% and domestic reverse charge) and exempt turnover from immovable property, financial services and insurance. Not included: sale of business assets, supplies taxed abroad and other exempt turnover.',
+    ja: 'You meet the turnover limit', nee: 'You do not meet the turnover limit',
+    jaTekst: 'Both last year’s turnover and this year’s expected turnover do not exceed € 20,000.',
+    neeVorig: 'Last year’s turnover exceeds € 20,000. You can only join if the turnover in the year of registration and the year before does not exceed the limit.',
+    neeVerwacht: 'This year’s expected turnover exceeds € 20,000. If you joined, you would have to deregister as soon as the limit is exceeded.',
+    ingang: 'Earliest start date', uiterlijk: 'Registration must reach the Tax Administration by', ruimte: 'Room up to the turnover limit this year',
+    overschrijding: 'If you exceed € 20,000 during the year, you charge VAT from the supply with which you pass the limit, on its full amount, and deregister immediately. After deregistration you can only rejoin once the current and the following calendar year have ended.',
+    disclaimer: 'Assumptions: Dutch business established only in the Netherlands; the start date is the first day of a quarter and the registration must arrive at least 4 weeks before. Not included: the EU small business scheme (turnover in other EU countries), the consequences for adjustment of input VAT on business assets and whether joining is advantageous. No data is stored or sent.',
+  },
+  tr: {
+    soort: 'Test', titel: 'Küçük işletme düzenlemesi (KOR) testi', intro: 'Cironuzun 20.000 € sınırının altında kalıp kalmadığını test edin ve en erken hangi tarihten itibaren kaydolabileceğinizi görün.',
+    vorig: 'Önceki takvim yılı cirosu (KDV hariç)', verwacht: 'Bu takvim yılı beklenen ciro (KDV hariç)', datum: 'Kayıt tarihi',
+    hint: 'Dahil: Hollanda KDV’sine tabi ciro (%0 ve yurt içi sorumlu sıfatıyla KDV dahil) ve gayrimenkul, finansal hizmetler ve sigortadan muaf ciro. Dahil değil: işletme varlıklarının satışı, yurt dışında vergilendirilen teslimler ve diğer muaf ciro.',
+    ja: 'Ciro sınırını karşılıyorsunuz', nee: 'Ciro sınırını karşılamıyorsunuz',
+    jaTekst: 'Hem geçen yılın cirosu hem de bu yılın beklenen cirosu 20.000 €’yu aşmıyor.',
+    neeVorig: 'Geçen yılın cirosu 20.000 €’yu aşıyor. Ancak kayıt yılındaki ve önceki yıldaki ciro sınırı aşmıyorsa katılabilirsiniz.',
+    neeVerwacht: 'Bu yılın beklenen cirosu 20.000 €’yu aşıyor. Katılırsanız sınır aşıldığı anda kaydınızı sildirmeniz gerekir.',
+    ingang: 'En erken başlangıç tarihi', uiterlijk: 'Kaydın Vergi İdaresi’ne en geç ulaşması gereken tarih', ruimte: 'Bu yıl ciro sınırına kalan',
+    overschrijding: 'Yıl içinde 20.000 €’yu aşarsanız, sınırı geçtiğiniz teslim veya hizmetten itibaren bunun tamamı üzerinden KDV hesaplar ve kaydınızı hemen sildirirsiniz. Kayıt silindikten sonra ancak içinde bulunulan ve sonraki takvim yılı sona erdiğinde yeniden katılabilirsiniz.',
+    disclaimer: 'Varsayımlar: yalnızca Hollanda’da yerleşik Hollandalı işletme; başlangıç tarihi bir çeyreğin ilk günüdür ve kayıt en az 4 hafta önce ulaşmalıdır. Dikkate alınmayanlar: AB küçük işletme düzenlemesi (diğer AB ülkelerindeki ciro), işletme varlıklarındaki indirilecek KDV düzeltmesine etkileri ve katılımın avantajlı olup olmadığı. Hiçbir veri saklanmaz veya gönderilmez.',
+  },
+}[taal];
+---
+
+<section class="rekenhulp" data-rekenhulp="kor" data-taal={taal} data-t={JSON.stringify({ ja: T.ja, nee: T.nee, jaTekst: T.jaTekst, neeVorig: T.neeVorig, neeVerwacht: T.neeVerwacht })} aria-labelledby={`${uid}-titel`}>
+  <div class="rekenhulp__kop">
+    <p class="rekenhulp__soort">{T.soort}</p>
+    <h3 id={`${uid}-titel`} class="rekenhulp__titel">{T.titel}</h3>
+    <p class="rh-inleiding">{T.intro}</p>
+  </div>
+
+  <div class="rekenhulp__invoer">
+    <div class="rh-raster">
+      <div class="rh-veld rh-veld--klein">
+        <label for={`${uid}-v`}>{T.vorig}</label>
+        <input type="number" id={`${uid}-v`} data-in="vorig" min="0" step="500" value="16000" inputmode="numeric" />
+      </div>
+      <div class="rh-veld rh-veld--klein">
+        <label for={`${uid}-w`}>{T.verwacht}</label>
+        <input type="number" id={`${uid}-w`} data-in="verwacht" min="0" step="500" value="18000" inputmode="numeric" />
+      </div>
+      <div class="rh-veld rh-veld--klein">
+        <label for={`${uid}-d`}>{T.datum}</label>
+        <input type="date" id={`${uid}-d`} data-in="datum" />
+      </div>
+    </div>
+    <p class="rh-veld__hint">{T.hint}</p>
+  </div>
+
+  <div class="rekenhulp__uitkomst" aria-live="polite">
+    <div class="rh-oordeel" data-oordeel>
+      <p class="rh-oordeel__titel" data-uit="oordeel"></p>
+      <p class="rh-oordeel__tekst" data-uit="oordeelTekst"></p>
+    </div>
+    <table class="rh-tabel">
+      <tbody>
+        <tr><th scope="row">{T.ingang}</th><td data-uit="ingang"></td></tr>
+        <tr><th scope="row">{T.uiterlijk}</th><td data-uit="uiterlijk"></td></tr>
+        <tr><th scope="row">{T.ruimte}</th><td data-uit="ruimte"></td></tr>
+      </tbody>
+    </table>
+    <p class="rh-toelichting">{T.overschrijding}</p>
+  </div>
+
+  <p class="rekenhulp__disclaimer">{ALGEMENE_GRONDSLAGEN[taal]} {T.disclaimer}</p>
+</section>
+
+<script>
+  import { korToets } from '../../lib/rekenhulpen/btw';
+  import { euro, datum, type Taal } from '../../lib/rekenhulpen/taal';
+
+  document.querySelectorAll<HTMLElement>('[data-rekenhulp="kor"]').forEach((el) => {
+    const taal = (el.dataset.taal ?? 'nl') as Taal;
+    const t = JSON.parse(el.dataset.t ?? '{}');
+    const zet = (k: string, v: string) => (el.querySelector<HTMLElement>(`[data-uit="${k}"]`)!.textContent = v);
+    const num = (k: string) => Math.max(0, Number(el.querySelector<HTMLInputElement>(`[data-in="${k}"]`)!.value) || 0);
+    const d = el.querySelector<HTMLInputElement>('[data-in="datum"]')!;
+    const nu = new Date();
+    d.value = `${nu.getFullYear()}-${String(nu.getMonth() + 1).padStart(2, '0')}-${String(nu.getDate()).padStart(2, '0')}`;
+    function update() {
+      const [j, m, dd] = (d.value || d.defaultValue || '2026-12-14').split('-').map(Number);
+      const u = korToets({ omzetVorig: num('vorig'), omzetVerwacht: num('verwacht'), vandaag: new Date(Date.UTC(j, m - 1, dd)) });
+      el.querySelector('[data-oordeel]')!.classList.toggle('rh-oordeel--ja', u.voldoet);
+      zet('oordeel', u.voldoet ? t.ja : t.nee);
+      zet('oordeelTekst', u.voldoet ? t.jaTekst : !u.voldoetVorig ? t.neeVorig : t.neeVerwacht);
+      zet('ingang', datum(taal, u.ingang));
+      zet('uiterlijk', datum(taal, u.uiterlijk));
+      zet('ruimte', euro(taal, u.ruimte, 0));
+    }
+    el.querySelectorAll('input').forEach((i) => i.addEventListener('input', update));
+    update();
+  });
+</script>

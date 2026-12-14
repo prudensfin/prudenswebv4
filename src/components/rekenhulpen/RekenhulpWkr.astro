@@ -1,0 +1,118 @@
+---
+/** Tool "Berekening werkkostenregeling: vrije ruimte". Berekening in de browser; drietalig. */
+import '../../styles/rekenhulp.css';
+import { ALGEMENE_GRONDSLAGEN } from '../../lib/rekenhulpen/register';
+import type { Taal } from '../../lib/rekenhulpen/taal';
+interface Props { taal?: Taal }
+const { taal = 'nl' } = Astro.props;
+const uid = `wk-${Math.random().toString(36).slice(2, 8)}`;
+const T = {
+  nl: {
+    soort: 'Rekenhulp', titel: 'Berekening werkkostenregeling: vrije ruimte en eindheffing', intro: 'Bereken de vrije ruimte op basis van uw fiscale loonsom en zie of uw vergoedingen en verstrekkingen erbinnen blijven.',
+    jaar: 'Belastingjaar', loonsom: 'Totale fiscale loonsom per jaar', verg: 'Vergoedingen en verstrekkingen die u in de vrije ruimte onderbrengt (€ per jaar)',
+    vrij: 'Vrije ruimte', benut: 'Gebruikt', rest: 'Nog beschikbaar', over: 'Overschrijding', eind: 'Eindheffing (80%) over de overschrijding',
+    opbouw: (a: string, b: string) => `${a} over de loonsom tot en met € 400.000 en ${b} over het meerdere.`,
+    disclaimer: 'Uitgangspunten: één werkgever zonder concernregeling. Gerichte vrijstellingen (zoals reiskosten, thuiswerkvergoeding en opleidingen), nihilwaarderingen en intermediaire kosten belasten de vrije ruimte niet en horen hier niet bij. Vergoedingen moeten daarnaast voldoen aan het gebruikelijkheidscriterium. De overschrijding wordt per kalenderjaar berekend en in de aangifte over het laatste tijdvak aangegeven. Er worden geen gegevens opgeslagen of verzonden.',
+  },
+  en: {
+    soort: 'Calculator', titel: 'Calculate the work-related costs scheme: free allowance and final levy', intro: 'Calculate the free allowance (vrije ruimte) based on your taxable wage bill and check whether your allowances and benefits stay within it.',
+    jaar: 'Tax year', loonsom: 'Total taxable wage bill per year', verg: 'Allowances and benefits you designate to the free allowance (€ per year)',
+    vrij: 'Free allowance', benut: 'Used', rest: 'Still available', over: 'Excess', eind: 'Final levy (80%) on the excess',
+    opbouw: (a: string, b: string) => `${a} of the wage bill up to and including € 400,000 and ${b} of the remainder.`,
+    disclaimer: 'Assumptions: one employer without the group scheme. Targeted exemptions (such as travel expenses, the working-from-home allowance and training), nil valuations and intermediary costs do not use up the free allowance and do not belong here. Allowances must also meet the customary-practice criterion. The excess is calculated per calendar year and reported in the return for the last period. No data is stored or sent.',
+  },
+  tr: {
+    soort: 'Hesaplama', titel: 'İş masrafları düzenlemesi hesaplama: serbest alan ve nihai vergi', intro: 'Vergiye tabi ücret toplamınıza göre serbest alanı (vrije ruimte) hesaplayın ve ödenek ile sağladığınız menfaatlerin bu alan içinde kalıp kalmadığını görün.',
+    jaar: 'Vergi yılı', loonsom: 'Yıllık toplam vergiye tabi ücret', verg: 'Serbest alana dahil ettiğiniz ödenekler ve menfaatler (yıllık €)',
+    vrij: 'Serbest alan', benut: 'Kullanılan', rest: 'Kalan', over: 'Aşım', eind: 'Aşım üzerinden nihai vergi (%80)',
+    opbouw: (a: string, b: string) => `400.000 €’ya kadar (dahil) ücret toplamı üzerinden ${a}, aşan kısım üzerinden ${b}.`,
+    disclaimer: 'Varsayımlar: grup düzenlemesi olmayan tek bir işveren. Hedefli muafiyetler (yol masrafları, evden çalışma ödeneği ve eğitimler gibi), sıfır değerlemeler ve aracı masraflar serbest alanı kullanmaz ve buraya dahil değildir. Ödenekler ayrıca olağanlık kriterini karşılamalıdır. Aşım takvim yılı bazında hesaplanır ve son dönemin beyannamesinde bildirilir. Hiçbir veri saklanmaz veya gönderilmez.',
+  },
+}[taal];
+---
+
+<section class="rekenhulp" data-rekenhulp="werkkostenregeling" data-taal={taal} data-opbouw={JSON.stringify([T.opbouw('{a}', '{b}')])} aria-labelledby={`${uid}-titel`}>
+  <div class="rekenhulp__kop">
+    <p class="rekenhulp__soort">{T.soort}</p>
+    <h3 id={`${uid}-titel`} class="rekenhulp__titel">{T.titel}</h3>
+    <p class="rh-inleiding">{T.intro}</p>
+  </div>
+
+  <fieldset class="rekenhulp__jaren">
+    <legend class="sr-only">{T.jaar}</legend>
+    <label><input type="radio" name={`${uid}-jaar`} value="2026" /><span>2026</span></label>
+    <label><input type="radio" name={`${uid}-jaar`} value="2027" checked /><span>2027</span></label>
+  </fieldset>
+
+  <div class="rekenhulp__invoer">
+    <div class="rh-veld">
+      <label for={`${uid}-ls`}>{T.loonsom}</label>
+      <output for={`${uid}-ls`} class="rh-veld__waarde rh-veld__waarde--groot" data-uit="loonsom"></output>
+      <input type="range" id={`${uid}-ls`} data-in="loonsom" min="20000" max="3000000" step="10000" value="500000" />
+    </div>
+    <div class="rh-veld rh-veld--klein">
+      <label for={`${uid}-v`}>{T.verg}</label>
+      <input type="number" id={`${uid}-v`} data-in="verg" min="0" step="100" value="8000" inputmode="numeric" />
+    </div>
+  </div>
+
+  <div class="rekenhulp__uitkomst" aria-live="polite">
+    <p class="rh-kern__label">{T.vrij}</p>
+    <p class="rh-kern__bedrag" data-uit="vrij"></p>
+    <p class="rh-veld__hint" data-uit="opbouw"></p>
+    <div class="rh-balken">
+      <div class="rh-balk">
+        <div class="rh-balk__kop"><span>{T.benut}</span><span data-uit="pct"></span></div>
+        <div class="rh-balk__baan"><div class="rh-balk__vulling" data-balk></div></div>
+      </div>
+    </div>
+    <table class="rh-tabel">
+      <tbody>
+        <tr><th scope="row">{T.benut}</th><td data-uit="benut"></td></tr>
+        <tr><th scope="row">{T.rest}</th><td data-uit="rest"></td></tr>
+        <tr><th scope="row">{T.over}</th><td data-uit="over"></td></tr>
+        <tr class="rh-tabel__nadruk"><th scope="row">{T.eind}</th><td data-uit="eind"></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="rekenhulp__disclaimer">{ALGEMENE_GRONDSLAGEN[taal]} {T.disclaimer}</p>
+</section>
+
+<style>
+  .rekenhulp .rh-balken { margin: 18px 0; }
+  .rekenhulp [data-balk].is-over { background: #9b2c2c; }
+</style>
+
+<script>
+  import { werkkostenregeling, WKR, type Jaar } from '../../lib/rekenhulpen/personeel-fiscaal';
+  import { euro, pct, type Taal } from '../../lib/rekenhulpen/taal';
+
+  document.querySelectorAll<HTMLElement>('[data-rekenhulp="werkkostenregeling"]').forEach((el) => {
+    const taal = (el.dataset.taal ?? 'nl') as Taal;
+    const sjabloon: string = JSON.parse(el.dataset.opbouw ?? '[""]')[0];
+    const e0 = (n: number) => euro(taal, n, 0);
+    const zet = (k: string, v: string) => (el.querySelector<HTMLElement>(`[data-uit="${k}"]`)!.textContent = v);
+    function update() {
+      const jaar = Number(el.querySelector<HTMLInputElement>('input[name$="-jaar"]:checked')!.value) as Jaar;
+      const r = el.querySelector<HTMLInputElement>('[data-in="loonsom"]')!;
+      r.style.setProperty('--vul', `${((+r.value - +r.min) / (+r.max - +r.min)) * 100}%`);
+      const verg = Math.max(0, Number(el.querySelector<HTMLInputElement>('[data-in="verg"]')!.value) || 0);
+      const u = werkkostenregeling(jaar, +r.value, verg);
+      const p = WKR[jaar];
+      zet('loonsom', e0(+r.value));
+      zet('vrij', euro(taal, u.vrijeRuimte, 0));
+      zet('opbouw', sjabloon.replace('{a}', pct(taal, p.laag, 2)).replace('{b}', pct(taal, p.hoog, 2)));
+      zet('pct', Number.isFinite(u.benutPct) ? pct(taal, u.benutPct, 0) : '–');
+      const balk = el.querySelector<HTMLElement>('[data-balk]')!;
+      balk.style.width = `${Math.min(100, (Number.isFinite(u.benutPct) ? u.benutPct : 1) * 100)}%`;
+      balk.classList.toggle('is-over', u.overschrijding > 0);
+      zet('benut', e0(u.benut));
+      zet('rest', e0(u.resterend));
+      zet('over', e0(u.overschrijding));
+      zet('eind', e0(u.eindheffing));
+    }
+    el.querySelectorAll('input').forEach((i) => i.addEventListener('input', update));
+    update();
+  });
+</script>

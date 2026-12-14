@@ -1,0 +1,145 @@
+---
+/**
+ * Overzicht "Van volledige jaarrekening naar openbare informatie" (artikel De jaarrekening).
+ * Inhoud volgens de tabel in §10 van het artikel; klikbaar per grootteklasse.
+ */
+import '../../styles/rekenhulp.css';
+import { KLASSEN, KLASSE_LABELS } from '../../lib/rekenhulpen/jaarrekening';
+import type { Taal } from '../../lib/rekenhulpen/taal';
+interface Props { taal?: Taal }
+const { taal = 'nl' } = Astro.props;
+const KLASSE_LABEL = KLASSE_LABELS[taal];
+const uid = `op-${Math.random().toString(36).slice(2, 8)}`;
+type Status = { tekst: string; niveau: 0 | 1 | 2 | 3 | 4 };
+const TX = {
+  nl: {
+    soort: 'Overzicht', titel: 'Overzicht: wat wordt openbaar van uw jaarrekening?', intro: 'Kies een grootteklasse en zie welk deel van de jaarrekening bij de KvK openbaar wordt.',
+    bron: 'Volledige jaarrekening', bronTekst: 'Balans, winst-en-verliesrekening en toelichting, opgesteld voor bestuur en aandeelhouders', pijl: 'Selectie volgens de wettelijke grootteklasse', aria: 'Grootteklasse',
+    openbaar: 'Openbaar bij de KvK –',
+    namen: ['Balans', 'Winst-en-verliesrekening', 'Toelichting', 'Bestuursverslag', 'Controleverklaring'],
+    s: { zb: 'Zeer beperkt', verkort: 'Verkort', vereenv: 'Vereenvoudigd', uitgebreid: 'Uitgebreid', niet: 'Niet openbaar', geenToel: 'Geen reguliere toelichting; eventuele verplichte vermeldingen', beperkt: 'Beperkt', uitgebreider: 'Uitgebreider', ib: 'In beginsel ja', nee: 'Nee' },
+    omvang: { micro: 'Zeer beperkte balans', klein: 'Balans en beperkte toelichting', middelgroot: 'Uitgebreidere cijfers en controleverklaring', groot: 'Uitgebreide openbare verslaggeving' },
+    disclaimer: 'Hoe groter de onderneming, hoe uitgebreider in beginsel de wettelijke openbaarmakingsverplichtingen. Dit overzicht betreft de reguliere wettelijke publicatievereisten; bijzondere rechtsvormen, groepsvrijstellingen en sectorspecifieke regels kunnen afwijken. Intern stelt elke onderneming een volledige jaarrekening op.',
+  },
+  en: {
+    soort: 'Overview', titel: 'Overview: which parts of your annual accounts become public?', intro: 'Choose a size category and see which part of the annual accounts becomes public at the Chamber of Commerce (KvK).',
+    bron: 'Full annual accounts', bronTekst: 'Balance sheet, profit and loss account and notes, prepared for management and shareholders', pijl: 'Selection according to the statutory size category', aria: 'Size category',
+    openbaar: 'Public at the KvK –',
+    namen: ['Balance sheet', 'Profit and loss account', 'Notes', 'Management report', 'Auditor’s report'],
+    s: { zb: 'Very limited', verkort: 'Abridged', vereenv: 'Simplified', uitgebreid: 'Extensive', niet: 'Not public', geenToel: 'No regular notes; any mandatory disclosures', beperkt: 'Limited', uitgebreider: 'More extensive', ib: 'In principle yes', nee: 'No' },
+    omvang: { micro: 'Very limited balance sheet', klein: 'Balance sheet and limited notes', middelgroot: 'More extensive figures and auditor’s report', groot: 'Extensive public reporting' },
+    disclaimer: 'The larger the company, the more extensive the statutory disclosure requirements in principle. This overview covers the regular statutory publication requirements; special legal forms, group exemptions and sector-specific rules may differ. Internally, every company prepares full annual accounts.',
+  },
+  tr: {
+    soort: 'Genel bakış', titel: 'Genel bakış: yıllık hesaplarınızın hangi kısmı kamuya açıklanır?', intro: 'Bir büyüklük sınıfı seçin ve yıllık hesapların hangi kısmının Ticaret Odası’nda (KvK) kamuya açık hale geldiğini görün.',
+    bron: 'Tam yıllık hesaplar', bronTekst: 'Yönetim ve pay sahipleri için hazırlanan bilanço, gelir tablosu ve dipnotlar', pijl: 'Yasal büyüklük sınıfına göre seçim', aria: 'Büyüklük sınıfı',
+    openbaar: 'KvK’da kamuya açık –',
+    namen: ['Bilanço', 'Gelir tablosu', 'Dipnotlar', 'Yönetim raporu', 'Denetim raporu'],
+    s: { zb: 'Çok sınırlı', verkort: 'Kısaltılmış', vereenv: 'Basitleştirilmiş', uitgebreid: 'Kapsamlı', niet: 'Kamuya açık değil', geenToel: 'Olağan dipnot yok; varsa zorunlu açıklamalar', beperkt: 'Sınırlı', uitgebreider: 'Daha kapsamlı', ib: 'Esas olarak evet', nee: 'Hayır' },
+    omvang: { micro: 'Çok sınırlı bilanço', klein: 'Bilanço ve sınırlı dipnotlar', middelgroot: 'Daha kapsamlı rakamlar ve denetim raporu', groot: 'Kapsamlı kamuya açık raporlama' },
+    disclaimer: 'Şirket ne kadar büyükse, yasal kamuya açıklama yükümlülükleri de esas olarak o kadar kapsamlıdır. Bu genel bakış olağan yasal yayımlama gerekliliklerini kapsar; özel hukuki şekiller, grup muafiyetleri ve sektöre özgü kurallar farklılık gösterebilir. Her şirket kendi içinde tam yıllık hesaplar hazırlar.',
+  },
+}[taal];
+const S = TX.s;
+const st = (tekst: string, niveau: Status['niveau']): Status => ({ tekst, niveau });
+const onderdelen: { naam: string; per: Record<string, Status> }[] = [
+  { naam: TX.namen[0], per: { micro: st(S.zb, 1), klein: st(S.verkort, 2), middelgroot: st(S.vereenv, 3), groot: st(S.uitgebreid, 4) } },
+  { naam: TX.namen[1], per: { micro: st(S.niet, 0), klein: st(S.niet, 0), middelgroot: st(S.vereenv, 3), groot: st(S.uitgebreid, 4) } },
+  { naam: TX.namen[2], per: { micro: st(S.geenToel, 1), klein: st(S.beperkt, 2), middelgroot: st(S.uitgebreider, 3), groot: st(S.uitgebreid, 4) } },
+  { naam: TX.namen[3], per: { micro: st(S.niet, 0), klein: st(S.niet, 0), middelgroot: st(S.ib, 3), groot: st(S.ib, 4) } },
+  { naam: TX.namen[4], per: { micro: st(S.nee, 0), klein: st(S.nee, 0), middelgroot: st(S.ib, 3), groot: st(S.ib, 4) } },
+];
+const omvang: Record<string, string> = TX.omvang;
+---
+
+<section class="rekenhulp" data-rekenhulp="publicatie-grootteklasse" aria-labelledby={`${uid}-titel`}>
+  <div class="rekenhulp__kop">
+    <p class="rekenhulp__soort">{TX.soort}</p>
+    <h3 id={`${uid}-titel`} class="rekenhulp__titel">{TX.titel}</h3>
+    <p class="rh-inleiding">{TX.intro}</p>
+  </div>
+
+  <div class="op-bron">
+    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.6" d="M7 3h7l4 4v14H7z M14 3v4h4 M10 12h5 M10 15.5h5"/></svg>
+    <p class="op-bron__titel">{TX.bron}</p>
+    <p class="op-bron__tekst">{TX.bronTekst}</p>
+  </div>
+  <p class="op-pijl" aria-hidden="true">↓ <span>{TX.pijl}</span></p>
+
+  <div class="op-klassen" role="tablist" aria-label={TX.aria}>
+    {
+      KLASSEN.map((k, i) => (
+        <button type="button" role="tab" class="op-klasse" data-klasse={k} aria-selected={k === 'klein' ? 'true' : 'false'}>
+          <span class="op-klasse__naam">{KLASSE_LABEL[k]}</span>
+          <span class="op-klasse__balk" aria-hidden="true">{[0, 1, 2, 3].map((n) => <i class={n <= i ? 'aan' : ''} />)}</span>
+          <span class="op-klasse__tekst">{omvang[k]}</span>
+        </button>
+      ))
+    }
+  </div>
+
+  {
+    KLASSEN.map((k) => (
+      <div class="op-paneel" role="tabpanel" data-paneel={k} hidden={k !== 'klein'}>
+        <p class="op-paneel__kop">{TX.openbaar} {KLASSE_LABEL[k].toLocaleLowerCase(taal === 'tr' ? 'tr-TR' : undefined)}</p>
+        <ul class="op-lijst">
+          {onderdelen.map((o) => (
+            <li class={o.per[k].niveau === 0 ? 'is-niet' : ''}>
+              <span class="op-lijst__naam">{o.naam}</span>
+              <span class="op-lijst__meter" aria-hidden="true">{[1, 2, 3, 4].map((n) => <i class={n <= o.per[k].niveau ? 'aan' : ''} />)}</span>
+              <span class="op-lijst__status">{o.per[k].tekst}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))
+  }
+
+  <p class="rekenhulp__disclaimer">
+    {TX.disclaimer}
+  </p>
+</section>
+
+<style>
+  .op-bron { text-align: center; padding: 24px 20px; border: 1px solid var(--rand); border-radius: 14px; color: var(--petrol); background: #fff; }
+  .op-bron p { margin: 0 !important; }
+  .op-bron__titel { font-family: var(--font-kop); font-size: 1.6rem; font-weight: 600; color: var(--petrol-dark); margin-top: 6px !important; }
+  .op-bron__tekst { color: var(--tekst-3); font-size: 0.95rem; }
+  .op-pijl { text-align: center; margin: 14px 0 !important; color: var(--zeegroen); font-size: 1.3rem; }
+  .op-pijl span { display: block; color: var(--tekst-3); font-size: 0.9rem; margin-top: 4px; }
+  .op-klassen { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .op-bron svg { display: block; margin: 0 auto; }
+  .op-klasse { display: grid; gap: 10px; text-align: left; padding: 16px 18px; border: 1px solid var(--rand); border-radius: 14px; background: #fff; font: inherit; color: var(--tekst); cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; }
+  .op-klasse:hover { border-color: var(--zeegroen); }
+  .op-klasse:focus-visible { outline: 2px solid var(--petrol); outline-offset: 2px; }
+  .op-klasse[aria-selected='true'] { border-color: var(--petrol); box-shadow: inset 0 0 0 1px var(--petrol); background: var(--mint); }
+  .op-klasse__naam { font-weight: 700; color: var(--petrol-dark); }
+  .op-klasse__tekst { font-size: 0.88rem; color: var(--tekst-3); }
+  .op-klasse__balk, .op-lijst__meter { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .op-klasse__balk i, .op-lijst__meter i { height: 7px; border-radius: 4px; background: #dfe8e7; }
+  .op-klasse__balk i.aan, .op-lijst__meter i.aan { background: var(--petrol); }
+  .op-paneel { margin-top: 22px; }
+  .op-paneel__kop { font-weight: 700; color: var(--petrol-dark); margin: 0 0 10px !important; }
+  .op-lijst { list-style: none; margin: 0 !important; padding: 0; display: grid; }
+  .op-lijst li { margin: 0 !important; display: grid; grid-template-columns: minmax(150px, 1.2fr) 110px 1.6fr; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--rand); }
+  .op-lijst li::before { display: none; }
+  .op-lijst__naam { font-weight: 600; }
+  .op-lijst__status { color: var(--tekst-2); font-size: 0.95rem; }
+  .op-lijst li.is-niet .op-lijst__naam, .op-lijst li.is-niet .op-lijst__status { color: var(--tekst-3); }
+  @media (max-width: 560px) {
+    .op-lijst li { grid-template-columns: 1fr 90px; }
+    .op-lijst__status { grid-column: 1 / -1; margin-top: -6px; }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-rekenhulp="publicatie-grootteklasse"]').forEach((el) => {
+    const knoppen = el.querySelectorAll<HTMLButtonElement>('.op-klasse');
+    knoppen.forEach((b) =>
+      b.addEventListener('click', () => {
+        knoppen.forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+        el.querySelectorAll<HTMLElement>('.op-paneel').forEach((p) => (p.hidden = p.dataset.paneel !== b.dataset.klasse));
+      }),
+    );
+  });
+</script>

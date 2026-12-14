@@ -1,0 +1,228 @@
+---
+/** Tool "Toets plaats van dienst voor de btw". Berekening in de browser; drietalig. */
+import '../../styles/rekenhulp.css';
+import { ALGEMENE_GRONDSLAGEN } from '../../lib/rekenhulpen/register';
+import type { Taal } from '../../lib/rekenhulpen/taal';
+interface Props { taal?: Taal }
+const { taal = 'nl' } = Astro.props;
+const uid = `pvd-${Math.random().toString(36).slice(2, 8)}`;
+const T = {
+  nl: {
+    soort: 'Toets', titel: 'Toets plaats van dienst voor de btw', intro: 'Bepaal in welk land uw dienst belast is en of u Nederlandse btw rekent, de btw verlegt of buitenlandse btw moet afdragen.',
+    afnemer: 'Uw afnemer is', ondernemer: 'Ondernemer (zakelijke klant)', particulier: 'Particulier of andere niet-ondernemer',
+    land: 'Uw afnemer is gevestigd of woont in', nl: 'Nederland', eu: 'Een ander EU-land', buiten: 'Een land buiten de EU',
+    dienst: 'Soort dienst', locatie: 'De dienst wordt verricht of de onroerende zaak ligt in', drempel: 'Mijn digitale diensten aan particulieren in andere EU-landen plus afstandsverkopen blijven dit en vorig jaar binnen € 10.000',
+    diensten: {
+      algemeen: 'Algemene dienst (bijvoorbeeld administratie, ontwerp, reparatie)',
+      opsomming: 'Advies, engineering, juridische en accountancydiensten, reclame, licenties, gegevensverwerking, financiële diensten, personeel of verhuur van roerende zaken',
+      digitaal: 'Digitale dienst: elektronische dienst, telecommunicatie, radio of tv',
+      onroerend: 'Dienst met betrekking tot een onroerende zaak (bouw, makelaar, architect, hotel)',
+      personenvervoer: 'Personenvervoer',
+      goederenvervoer: 'Goederenvervoer',
+      evenement: 'Toegang tot een evenement op locatie (beurs, congres, concert, cursus)',
+      restaurant: 'Restaurant- of cateringdienst',
+      'verhuur-kort': 'Kortdurende verhuur van een vervoermiddel (tot 30 dagen; schepen 90 dagen)',
+      'verhuur-lang': 'Langdurende verhuur van een vervoermiddel',
+    },
+    plaatsLabel: 'Belast in', plaatsen: { nl: 'Nederland', eu: 'Het andere EU-land', buiten: 'Het land buiten de EU', verdeeld: 'Naar verhouding van de afgelegde afstand' },
+    grondslag: 'Grondslag', wet: 'Wet op de omzetbelasting 1968',
+    regels: {
+      'hoofdregel-ondernemer': 'Hoofdregel voor zakelijke klanten: de dienst is belast waar de afnemer gevestigd is.',
+      'hoofdregel-particulier': 'Hoofdregel voor particulieren: de dienst is belast waar u als dienstverrichter gevestigd bent.',
+      'opsomming-buiten-eu': 'Deze diensten aan particulieren buiten de EU zijn belast waar de afnemer woont.',
+      'digitaal-particulier': 'Digitale diensten aan particulieren zijn belast waar de afnemer woont.',
+      'digitaal-drempel': 'U blijft onder de drempel van € 10.000: u mag Nederlandse btw rekenen. Kiest u voor btw van het land van de klant, dan geldt die keuze minimaal twee kalenderjaren. Overschrijdt u de drempel, dan rekent u vanaf dat moment btw van het land van de klant.',
+      onroerend: 'Diensten met betrekking tot een onroerende zaak zijn belast waar de onroerende zaak ligt.',
+      personenvervoer: 'Personenvervoer is belast waar het vervoer plaatsvindt, naar verhouding van de afgelegde afstanden.',
+      'goederenvervoer-particulier': 'Goederenvervoer voor particulieren is belast waar het vervoer plaatsvindt, naar verhouding van de afstanden; vervoer van het ene naar het andere EU-land is belast in het land van vertrek.',
+      evenement: 'Toegang tot evenementen (en bij particulieren ook de activiteit zelf) is belast waar het evenement daadwerkelijk plaatsvindt. Bij virtuele deelname gelden de hoofdregels.',
+      restaurant: 'Restaurant- en cateringdiensten zijn belast waar ze feitelijk worden verricht.',
+      'verhuur-kort': 'Kortdurende verhuur van een vervoermiddel is belast waar het vervoermiddel ter beschikking wordt gesteld.',
+      'verhuur-lang-particulier': 'Langdurende verhuur van een vervoermiddel aan een particulier is belast waar de afnemer woont.',
+    },
+    gevolgen: {
+      'nl-btw': 'U rekent Nederlandse btw en geeft de dienst aan in uw Nederlandse btw-aangifte.',
+      'verlegd-icp': 'U rekent geen btw en vermeldt “btw verlegd” en het btw-identificatienummer van de afnemer op de factuur (controleer dit nummer via VIES). U neemt de dienst op in uw btw-aangifte en in de opgaaf ICP.',
+      'buitenlandse-btw': 'De dienst is belast in het andere EU-land. Of de btw daar naar de afnemer wordt verlegd of dat u zich daar moet registreren, hangt af van de regels van dat land.',
+      'buitenlandse-btw-oss': 'U rekent btw van het land van de afnemer. U kunt die aangeven via de Unieregeling (One Stop Shop) in één kwartaalaangifte, of u registreert zich in dat land.',
+      'buiten-eu': 'Geen Nederlandse btw. Ga na of u in het land van de afnemer belasting moet afdragen.',
+      verdeeld: 'Het Nederlandse deel van het traject is belast met Nederlandse btw; voor het buitenlandse deel gelden de regels van het andere land.',
+    },
+    disclaimer: 'Uitgangspunten: u bent alleen in Nederland gevestigd, zonder vaste inrichting elders; de afnemer gebruikt de dienst voor zijn eigen onderneming (zakelijk) of privé (particulier). Niet meegenomen: bemiddelingsdiensten, vaste inrichtingen van de afnemer, binnenlandse verleggingsregelingen, vrijstellingen, werkzaamheden aan roerende zaken voor particulieren en de regels voor diensten die vanuit het buitenland in Nederland worden gebruikt. Er worden geen gegevens opgeslagen of verzonden.',
+  },
+  en: {
+    soort: 'Check', titel: 'Check the place of supply of services for VAT', intro: 'Determine in which country your service is taxed and whether you charge Dutch VAT, apply the reverse charge or must pay foreign VAT.',
+    afnemer: 'Your customer is', ondernemer: 'A business (business customer)', particulier: 'A private individual or other non-business',
+    land: 'Your customer is established or lives in', nl: 'The Netherlands', eu: 'Another EU country', buiten: 'A country outside the EU',
+    dienst: 'Type of service', locatie: 'The service is performed or the property is located in', drempel: 'My digital services to private individuals in other EU countries plus distance sales stay within € 10,000 this year and last year',
+    diensten: {
+      algemeen: 'General service (for example administration, design, repair)',
+      opsomming: 'Consultancy, engineering, legal and accounting services, advertising, licences, data processing, financial services, staff or rental of movable property',
+      digitaal: 'Digital service: electronic service, telecommunications, radio or TV',
+      onroerend: 'Service connected with immovable property (construction, estate agent, architect, hotel)',
+      personenvervoer: 'Passenger transport',
+      goederenvervoer: 'Transport of goods',
+      evenement: 'Admission to an event on location (fair, conference, concert, course)',
+      restaurant: 'Restaurant or catering service',
+      'verhuur-kort': 'Short-term hire of a means of transport (up to 30 days; vessels 90 days)',
+      'verhuur-lang': 'Long-term hire of a means of transport',
+    },
+    plaatsLabel: 'Taxed in', plaatsen: { nl: 'The Netherlands', eu: 'The other EU country', buiten: 'The country outside the EU', verdeeld: 'In proportion to the distance covered' },
+    grondslag: 'Legal basis', wet: 'Dutch VAT Act 1968',
+    regels: {
+      'hoofdregel-ondernemer': 'General rule for business customers: the service is taxed where the customer is established.',
+      'hoofdregel-particulier': 'General rule for private individuals: the service is taxed where you as the supplier are established.',
+      'opsomming-buiten-eu': 'These services to private individuals outside the EU are taxed where the customer lives.',
+      'digitaal-particulier': 'Digital services to private individuals are taxed where the customer lives.',
+      'digitaal-drempel': 'You stay below the € 10,000 threshold: you may charge Dutch VAT. If you opt for the VAT of the customer’s country, that choice applies for at least two calendar years. If you exceed the threshold, you charge the VAT of the customer’s country from that moment.',
+      onroerend: 'Services connected with immovable property are taxed where the property is located.',
+      personenvervoer: 'Passenger transport is taxed where the transport takes place, in proportion to the distances covered.',
+      'goederenvervoer-particulier': 'Transport of goods for private individuals is taxed where the transport takes place, in proportion to the distances; transport from one EU country to another is taxed in the country of departure.',
+      evenement: 'Admission to events (and for private individuals also the activity itself) is taxed where the event actually takes place. For virtual attendance the general rules apply.',
+      restaurant: 'Restaurant and catering services are taxed where they are physically carried out.',
+      'verhuur-kort': 'Short-term hire of a means of transport is taxed where it is actually put at the customer’s disposal.',
+      'verhuur-lang-particulier': 'Long-term hire of a means of transport to a private individual is taxed where the customer lives.',
+    },
+    gevolgen: {
+      'nl-btw': 'You charge Dutch VAT and report the service in your Dutch VAT return.',
+      'verlegd-icp': 'You charge no VAT and state “VAT reverse-charged” and the customer’s VAT identification number on the invoice (check this number via VIES). You report the service in your VAT return and in the EC sales list (ICP).',
+      'buitenlandse-btw': 'The service is taxed in the other EU country. Whether VAT is reverse-charged to the customer there or you must register there depends on that country’s rules.',
+      'buitenlandse-btw-oss': 'You charge the VAT of the customer’s country. You can report it through the Union scheme (One Stop Shop) in one quarterly return, or register in that country.',
+      'buiten-eu': 'No Dutch VAT. Check whether you must pay tax in the customer’s country.',
+      verdeeld: 'The Dutch part of the journey is subject to Dutch VAT; the rules of the other country apply to the foreign part.',
+    },
+    disclaimer: 'Assumptions: you are established only in the Netherlands, with no fixed establishment elsewhere; the customer uses the service for its own business (business) or privately (private). Not included: intermediary services, fixed establishments of the customer, domestic reverse-charge schemes, exemptions, work on movable property for private individuals and the rules for services from abroad used in the Netherlands. No data is stored or sent.',
+  },
+  tr: {
+    soort: 'Test', titel: 'KDV açısından hizmet yeri testi', intro: 'Hizmetinizin hangi ülkede vergilendirildiğini ve Hollanda KDV’si mi hesaplayacağınızı, KDV’yi alıcıya mı devredeceğinizi yoksa yabancı KDV mi ödemeniz gerektiğini belirleyin.',
+    afnemer: 'Alıcınız', ondernemer: 'Bir işletme (kurumsal müşteri)', particulier: 'Bireysel kişi veya işletme olmayan diğer alıcı',
+    land: 'Alıcınızın yerleşik olduğu veya yaşadığı yer', nl: 'Hollanda', eu: 'Başka bir AB ülkesi', buiten: 'AB dışında bir ülke',
+    dienst: 'Hizmet türü', locatie: 'Hizmetin ifa edildiği veya gayrimenkulün bulunduğu yer', drempel: 'Diğer AB ülkelerindeki bireylere dijital hizmetlerim ve mesafeli satışlarım bu yıl ve geçen yıl 10.000 € altında kalıyor',
+    diensten: {
+      algemeen: 'Genel hizmet (örneğin muhasebe kaydı, tasarım, onarım)',
+      opsomming: 'Danışmanlık, mühendislik, hukuk ve muhasebe hizmetleri, reklam, lisanslar, veri işleme, finansal hizmetler, personel veya taşınır mal kiralama',
+      digitaal: 'Dijital hizmet: elektronik hizmet, telekomünikasyon, radyo veya TV',
+      onroerend: 'Gayrimenkulle ilgili hizmet (inşaat, emlakçı, mimar, otel)',
+      personenvervoer: 'Yolcu taşımacılığı',
+      goederenvervoer: 'Yük taşımacılığı',
+      evenement: 'Yerinde bir etkinliğe giriş (fuar, kongre, konser, kurs)',
+      restaurant: 'Restoran veya catering hizmeti',
+      'verhuur-kort': 'Bir taşıtın kısa süreli kiralanması (30 güne kadar; gemiler 90 gün)',
+      'verhuur-lang': 'Bir taşıtın uzun süreli kiralanması',
+    },
+    plaatsLabel: 'Vergilendirildiği yer', plaatsen: { nl: 'Hollanda', eu: 'Diğer AB ülkesi', buiten: 'AB dışındaki ülke', verdeeld: 'Kat edilen mesafe oranında' },
+    grondslag: 'Yasal dayanak', wet: 'Hollanda KDV Kanunu 1968',
+    regels: {
+      'hoofdregel-ondernemer': 'Kurumsal müşteriler için genel kural: hizmet, alıcının yerleşik olduğu yerde vergilendirilir.',
+      'hoofdregel-particulier': 'Bireyler için genel kural: hizmet, hizmet sağlayıcı olarak sizin yerleşik olduğunuz yerde vergilendirilir.',
+      'opsomming-buiten-eu': 'AB dışındaki bireylere verilen bu hizmetler, alıcının yaşadığı yerde vergilendirilir.',
+      'digitaal-particulier': 'Bireylere verilen dijital hizmetler, alıcının yaşadığı yerde vergilendirilir.',
+      'digitaal-drempel': '10.000 € eşiğinin altında kalıyorsunuz: Hollanda KDV’si hesaplayabilirsiniz. Müşterinin ülkesinin KDV’sini seçerseniz bu seçim en az iki takvim yılı geçerlidir. Eşiği aşarsanız o andan itibaren müşterinin ülkesinin KDV’sini hesaplarsınız.',
+      onroerend: 'Gayrimenkulle ilgili hizmetler, gayrimenkulün bulunduğu yerde vergilendirilir.',
+      personenvervoer: 'Yolcu taşımacılığı, taşımanın yapıldığı yerde, kat edilen mesafeler oranında vergilendirilir.',
+      'goederenvervoer-particulier': 'Bireyler için yük taşımacılığı, taşımanın yapıldığı yerde mesafeler oranında vergilendirilir; bir AB ülkesinden diğerine taşıma, çıkış ülkesinde vergilendirilir.',
+      evenement: 'Etkinliklere giriş (bireylerde etkinliğin kendisi de) etkinliğin fiilen gerçekleştiği yerde vergilendirilir. Sanal katılımda genel kurallar geçerlidir.',
+      restaurant: 'Restoran ve catering hizmetleri, fiilen ifa edildikleri yerde vergilendirilir.',
+      'verhuur-kort': 'Bir taşıtın kısa süreli kiralanması, taşıtın fiilen teslim edildiği yerde vergilendirilir.',
+      'verhuur-lang-particulier': 'Bir taşıtın bireye uzun süreli kiralanması, alıcının yaşadığı yerde vergilendirilir.',
+    },
+    gevolgen: {
+      'nl-btw': 'Hollanda KDV’si hesaplar ve hizmeti Hollanda KDV beyannamenizde bildirirsiniz.',
+      'verlegd-icp': 'KDV hesaplamazsınız; faturaya “btw verlegd” (KDV alıcıya devredildi) ibaresini ve alıcının KDV kimlik numarasını yazarsınız (numarayı VIES üzerinden kontrol edin). Hizmeti KDV beyannamenizde ve AB içi teslim bildiriminde (ICP) bildirirsiniz.',
+      'buitenlandse-btw': 'Hizmet diğer AB ülkesinde vergilendirilir. KDV’nin orada alıcıya devredilip devredilmediği veya orada kayıt olmanız gerekip gerekmediği o ülkenin kurallarına bağlıdır.',
+      'buitenlandse-btw-oss': 'Alıcının ülkesinin KDV’sini hesaplarsınız. Bunu Birlik düzenlemesi (One Stop Shop) aracılığıyla tek bir üç aylık beyanla bildirebilir veya o ülkede kayıt olabilirsiniz.',
+      'buiten-eu': 'Hollanda KDV’si yok. Alıcının ülkesinde vergi ödemeniz gerekip gerekmediğini kontrol edin.',
+      verdeeld: 'Güzergâhın Hollanda kısmı Hollanda KDV’sine tabidir; yabancı kısım için diğer ülkenin kuralları geçerlidir.',
+    },
+    disclaimer: 'Varsayımlar: yalnızca Hollanda’da yerleşiksiniz, başka yerde sabit işyeriniz yok; alıcı hizmeti kendi işletmesi için (kurumsal) veya özel olarak (bireysel) kullanır. Dikkate alınmayanlar: aracılık hizmetleri, alıcının sabit işyerleri, yurt içi sorumlu sıfatıyla KDV düzenlemeleri, muafiyetler, bireyler için taşınır mallar üzerindeki işler ve yurt dışından sağlanıp Hollanda’da kullanılan hizmetlere ilişkin kurallar. Hiçbir veri saklanmaz veya gönderilmez.',
+  },
+}[taal];
+const soorten = Object.keys(T.diensten) as (keyof typeof T.diensten)[];
+---
+
+<section class="rekenhulp" data-rekenhulp="plaats-van-dienst" data-taal={taal} data-t={JSON.stringify({ plaatsen: T.plaatsen, regels: T.regels, gevolgen: T.gevolgen, wet: T.wet })} aria-labelledby={`${uid}-titel`}>
+  <div class="rekenhulp__kop">
+    <p class="rekenhulp__soort">{T.soort}</p>
+    <h3 id={`${uid}-titel`} class="rekenhulp__titel">{T.titel}</h3>
+    <p class="rh-inleiding">{T.intro}</p>
+  </div>
+
+  <div class="rekenhulp__invoer">
+    <div class="rh-raster">
+      <fieldset class="rh-keuze">
+        <legend>{T.afnemer}</legend>
+        <label><input type="radio" name={`${uid}-af`} value="ondernemer" checked /><span>{T.ondernemer}</span></label>
+        <label><input type="radio" name={`${uid}-af`} value="particulier" /><span>{T.particulier}</span></label>
+      </fieldset>
+      <fieldset class="rh-keuze">
+        <legend>{T.land}</legend>
+        <label><input type="radio" name={`${uid}-land`} value="nl" /><span>{T.nl}</span></label>
+        <label><input type="radio" name={`${uid}-land`} value="eu" checked /><span>{T.eu}</span></label>
+        <label><input type="radio" name={`${uid}-land`} value="buiten" /><span>{T.buiten}</span></label>
+      </fieldset>
+    </div>
+    <div class="rh-veld">
+      <label for={`${uid}-s`}>{T.dienst}</label>
+      <select id={`${uid}-s`} data-in="soort">
+        {soorten.map((s) => <option value={s}>{T.diensten[s]}</option>)}
+      </select>
+    </div>
+    <fieldset class="rh-keuze" data-blok="locatie" hidden>
+      <legend>{T.locatie}</legend>
+      <label><input type="radio" name={`${uid}-loc`} value="nl" checked /><span>{T.nl}</span></label>
+      <label><input type="radio" name={`${uid}-loc`} value="eu" /><span>{T.eu}</span></label>
+      <label><input type="radio" name={`${uid}-loc`} value="buiten" /><span>{T.buiten}</span></label>
+    </fieldset>
+    <div class="rh-keuze" data-blok="drempel" hidden>
+      <label><input type="checkbox" data-in="drempel" /><span>{T.drempel}</span></label>
+    </div>
+  </div>
+
+  <div class="rekenhulp__uitkomst" aria-live="polite">
+    <p class="rh-kern__label">{T.plaatsLabel}</p>
+    <p class="rh-kern__bedrag" data-uit="plaats"></p>
+    <p class="rh-toelichting" data-uit="regel"></p>
+    <div class="rh-oordeel rh-oordeel--ja">
+      <p class="rh-oordeel__tekst" data-uit="gevolg"></p>
+    </div>
+    <p class="rh-veld__hint">{T.grondslag}: <span data-uit="artikel"></span></p>
+  </div>
+
+  <p class="rekenhulp__disclaimer">{ALGEMENE_GRONDSLAGEN[taal]} {T.disclaimer}</p>
+</section>
+
+<style>
+  .rekenhulp select { width: 100%; padding: 10px 12px; border: 1px solid var(--rand-2); border-radius: 10px; font: inherit; background: var(--wit); }
+  .rekenhulp [data-blok]:not([hidden]) { margin-top: 16px; }
+</style>
+
+<script>
+  import { plaatsVanDienst, LOCATIEDIENSTEN, type Afnemer, type Gebied, type SoortDienst } from '../../lib/rekenhulpen/btw';
+
+  document.querySelectorAll<HTMLElement>('[data-rekenhulp="plaats-van-dienst"]').forEach((el) => {
+    const t = JSON.parse(el.dataset.t ?? '{}');
+    const zet = (k: string, v: string) => (el.querySelector<HTMLElement>(`[data-uit="${k}"]`)!.textContent = v);
+    const radio = (n: string) => el.querySelector<HTMLInputElement>(`input[name$="-${n}"]:checked`)!.value;
+    function update() {
+      const afnemer = radio('af') as Afnemer;
+      const landAfnemer = radio('land') as Gebied;
+      const soort = el.querySelector<HTMLSelectElement>('[data-in="soort"]')!.value as SoortDienst;
+      const locatieNodig = LOCATIEDIENSTEN.includes(soort);
+      el.querySelector<HTMLElement>('[data-blok="locatie"]')!.hidden = !locatieNodig;
+      el.querySelector<HTMLElement>('[data-blok="drempel"]')!.hidden = !(soort === 'digitaal' && afnemer === 'particulier' && landAfnemer === 'eu');
+      const u = plaatsVanDienst({
+        afnemer,
+        landAfnemer,
+        soort,
+        locatie: radio('loc') as Gebied,
+        onderDrempel: el.querySelector<HTMLInputElement>('[data-in="drempel"]')!.checked,
+      });
+      zet('plaats', t.plaatsen[u.plaats]);
+      zet('regel', t.regels[u.regel]);
+      zet('gevolg', t.gevolgen[u.gevolg]);
+      zet('artikel', `${u.artikel} ${t.wet}`);
+    }
+    el.querySelectorAll('input, select').forEach((i) => i.addEventListener('input', update));
+    update();
+  });
+</script>

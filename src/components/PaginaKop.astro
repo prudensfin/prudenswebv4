@@ -1,0 +1,195 @@
+---
+import { images } from '../config/site';
+import type { Lang } from '../i18n';
+
+interface Props {
+  eyebrow?: string;
+  title: string;
+  subtitle?: string;
+  lead?: string;
+  crumbs?: { label: string; href: string }[];
+  crumbLabel?: string;
+  /** Sleutel uit `images` voor een achtergrondfoto; leeg = vlak petrolgroen. */
+  image?: string;
+}
+const { eyebrow, title, subtitle, lead, crumbs = [], crumbLabel = 'Kruimelpad', image } = Astro.props;
+
+// Taal afleiden uit het pad, zodat de views alleen de beeldsleutel hoeven door te geven.
+const seg = Astro.url.pathname.split('/')[1];
+const lang: Lang = seg === 'en' || seg === 'tr' ? seg : 'nl';
+const img = image ? images[image] : undefined;
+const hasImg = !!img?.src;
+const isUnsplash = hasImg && img!.src.startsWith('https://images.unsplash.com/');
+const widths = [640, 960, 1280, 1600, 2000, 2560];
+const srcFor = (w: number) => (isUnsplash ? `${img!.src}?w=${w}&fit=max&auto=format&q=70` : img!.src);
+const creditLabel: Record<Lang, (n: string) => string> = {
+  nl: (n) => `Foto: ${n} / Unsplash`,
+  en: (n) => `Photo: ${n} / Unsplash`,
+  tr: (n) => `Fotoğraf: ${n} / Unsplash`,
+};
+const utm = '?utm_source=prudens&utm_medium=referral';
+---
+
+<section class:list={['petrol', 'paginakop', { 'paginakop--foto': hasImg }]}>
+  {
+    hasImg && (
+      <>
+        <img
+          class="paginakop__beeld"
+          src={srcFor(1600)}
+          srcset={isUnsplash ? widths.map((w) => `${srcFor(w)} ${w}w`).join(', ') : undefined}
+          sizes="100vw"
+          alt=""
+          fetchpriority="high"
+          decoding="async"
+        />
+        <span class="paginakop__waas" aria-hidden="true" />
+      </>
+    )
+  }
+  <div class="container paginakop__binnen">
+    {
+      crumbs.length > 0 && (
+        <nav aria-label={crumbLabel} class="kruimels">
+          <ol>
+            {crumbs.map((c) => (
+              <li>
+                <a href={c.href}>{c.label}</a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )
+    }
+    {eyebrow && <p class="bovenregel">{eyebrow}</p>}
+    <h1 class="kop-xl">{title}</h1>
+    {subtitle && <p class="paginakop__tweede">{subtitle}</p>}
+    {lead && <p class="inleiding">{lead}</p>}
+    <slot />
+  </div>
+  <span class="paginakop__hoek" aria-hidden="true"></span>
+  {
+    hasImg && img!.credit && (
+      <p class="paginakop__bron">
+        <a href={`${img!.credit.photo}${utm}`} rel="noopener" target="_blank">
+          {creditLabel[lang](img!.credit.name)}
+        </a>
+      </p>
+    )
+  }
+</section>
+
+<style>
+  .paginakop__tweede {
+    margin: 12px 0 0;
+    font-family: var(--font-kop);
+    font-size: clamp(22px, 2.6vw, 30px);
+    line-height: 1.25;
+    color: var(--zeegroen);
+  }
+  .paginakop {
+    position: relative;
+    overflow: hidden;
+  }
+  .paginakop__binnen {
+    padding-block: clamp(56px, 8vw, 88px);
+    position: relative;
+    z-index: 1;
+  }
+  .paginakop .bovenregel {
+    margin-bottom: 16px;
+  }
+  .paginakop h1 {
+    max-width: 900px;
+  }
+  .paginakop .inleiding {
+    margin-top: 24px;
+    font-size: 19px;
+  }
+  /* Variant met achtergrondfoto: foto + donkere petrolwaas voor leesbaarheid */
+  .paginakop--foto {
+    background: var(--petrol-deep);
+  }
+  .paginakop--foto .paginakop__binnen {
+    padding-block: clamp(72px, 10vw, 128px);
+  }
+  .paginakop__beeld {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+  .paginakop__waas {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, rgba(6, 52, 53, 0.94) 0%, rgba(8, 66, 67, 0.86) 42%, rgba(13, 92, 93, 0.58) 100%),
+      linear-gradient(0deg, rgba(6, 52, 53, 0.35), rgba(6, 52, 53, 0.35));
+  }
+  .paginakop--foto h1,
+  .paginakop--foto .inleiding {
+    text-shadow: 0 1px 18px rgba(0, 0, 0, 0.25);
+  }
+  .paginakop__bron {
+    position: absolute;
+    top: 10px;
+    right: 14px;
+    margin: 0;
+    z-index: 2;
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  .paginakop__bron a {
+    color: rgba(227, 242, 240, 0.75);
+    text-decoration: none;
+  }
+  .paginakop__bron a:hover {
+    color: #fff;
+    text-decoration: underline;
+  }
+  @media (max-width: 760px) {
+    .paginakop__waas {
+      background: linear-gradient(180deg, rgba(6, 52, 53, 0.86) 0%, rgba(8, 66, 67, 0.9) 100%);
+    }
+    .paginakop__bron {
+      top: auto;
+      bottom: 8px;
+      right: auto;
+      left: 14px;
+    }
+  }
+  .paginakop__hoek {
+    z-index: 1;
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: clamp(80px, 12vw, 160px);
+    aspect-ratio: 1;
+    background: var(--petrol-deep);
+    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  }
+  .kruimels ol {
+    list-style: none;
+    margin: 0 0 20px;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 14px;
+  }
+  .kruimels li + li::before {
+    content: '›';
+    margin-right: 6px;
+    color: var(--zeegroen-licht);
+  }
+  .kruimels a {
+    color: var(--zeegroen-licht);
+    text-decoration: none;
+  }
+  .kruimels a:hover {
+    color: var(--wit);
+    text-decoration: underline;
+  }
+</style>

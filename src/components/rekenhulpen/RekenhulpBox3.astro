@@ -1,0 +1,105 @@
+---
+/** Tool "Berekening box 3: belasting over sparen en beleggen". Berekening in de browser; drietalig. */
+import '../../styles/rekenhulp.css';
+import { ALGEMENE_GRONDSLAGEN } from '../../lib/rekenhulpen/register';
+import type { Taal } from '../../lib/rekenhulpen/taal';
+interface Props { taal?: Taal }
+const { taal = 'nl' } = Astro.props;
+const uid = `b3-${Math.random().toString(36).slice(2, 8)}`;
+const T = {
+  nl: {
+    soort: 'Rekenhulp', titel: 'Berekening box 3: belasting over sparen en beleggen', intro: 'Bereken de box 3-belasting op basis van de forfaitaire rendementen voor spaargeld, overige bezittingen en schulden op 1 januari.',
+    jaar: 'Belastingjaar', voorlopig: 'voorlopig', spaar: 'Bank- en spaartegoeden (€)', overig: 'Overige bezittingen, zoals beleggingen en een tweede woning (€)', schulden: 'Schulden in box 3 (€)', partner: 'Met fiscale partner (heffingsvrij vermogen en schuldendrempel tellen dubbel)',
+    belasting: 'Box 3-belasting', effectief: 'Effectieve heffing over het vermogen',
+    rijen: ['Forfaitair rendement spaargeld', 'Forfaitair rendement overige bezittingen', 'Forfaitair rendement schulden (na drempel)', 'Totaal forfaitair rendement', 'Rendementsgrondslag', 'Heffingsvrij vermogen', 'Grondslag sparen en beleggen', 'Belastbaar voordeel'],
+    disclaimer: 'Uitgangspunten: waarden op 1 januari van het belastingjaar en, bij partners, de standaardverdeling. Niet meegenomen: groene beleggingen, vrijstellingen, de tegenbewijsregeling (belasting over het werkelijke rendement als dat lager is) en verrekening van buitenlandse belasting. Er worden geen gegevens opgeslagen of verzonden.',
+    vl: '2027: forfaitaire rendementen 1,27% (spaargeld), 6,38% (overige bezittingen) en 2,85% (schulden), heffingsvrij vermogen € 60.280 en schuldendrempel € 3.900 volgens Belastingdienst, Fiscale informatie 2027 (voorlopig).',
+  },
+  en: {
+    soort: 'Calculator', titel: 'Calculate box 3 tax on savings and investments', intro: 'Calculate the box 3 tax based on the deemed returns on savings, other assets and debts on 1 January.',
+    jaar: 'Tax year', voorlopig: 'provisional', spaar: 'Bank and savings balances (€)', overig: 'Other assets, such as investments and a second home (€)', schulden: 'Debts in box 3 (€)', partner: 'With a tax partner (tax-free allowance and debt threshold count double)',
+    belasting: 'Box 3 tax', effectief: 'Effective tax on the assets',
+    rijen: ['Deemed return on savings', 'Deemed return on other assets', 'Deemed return on debts (after threshold)', 'Total deemed return', 'Yield basis', 'Tax-free allowance', 'Savings and investments basis', 'Taxable benefit'],
+    disclaimer: 'Assumptions: values on 1 January of the tax year and, for partners, the standard allocation. Not included: green investments, exemptions, the rebuttal scheme (tax on the actual return if lower) and credit for foreign tax. No data is stored or sent.',
+    vl: '2027: deemed returns 1.27% (savings), 6.38% (other assets) and 2.85% (debts), tax-free allowance € 60,280 and debt threshold € 3,900 according to the Dutch Tax and Customs Administration, Fiscale informatie 2027 (provisional).',
+  },
+  tr: {
+    soort: 'Hesaplama', titel: 'Kutu 3 hesaplama: tasarruf ve yatırım vergisi', intro: '1 Ocak tarihindeki tasarruf, diğer varlıklar ve borçlar için götürü getiri oranlarına göre kutu 3 vergisini hesaplayın.',
+    jaar: 'Vergi yılı', voorlopig: 'geçici', spaar: 'Banka ve tasarruf hesapları (€)', overig: 'Yatırımlar ve ikinci konut gibi diğer varlıklar (€)', schulden: 'Kutu 3 borçları (€)', partner: 'Vergisel eşle (vergisiz varlık ve borç eşiği iki kat sayılır)',
+    belasting: 'Kutu 3 vergisi', effectief: 'Varlık üzerindeki efektif vergi',
+    rijen: ['Tasarrufun götürü getirisi', 'Diğer varlıkların götürü getirisi', 'Borçların götürü getirisi (eşik sonrası)', 'Toplam götürü getiri', 'Getiri matrahı', 'Vergisiz varlık', 'Tasarruf ve yatırım matrahı', 'Vergiye tabi kazanç'],
+    disclaimer: 'Varsayımlar: vergi yılının 1 Ocak tarihindeki değerler ve eşler için standart paylaşım. Dikkate alınmayanlar: yeşil yatırımlar, muafiyetler, karşı kanıt düzenlemesi (gerçek getiri daha düşükse onun üzerinden vergi) ve yabancı vergi mahsubu. Hiçbir veri saklanmaz veya gönderilmez.',
+    vl: '2027: Hollanda Vergi İdaresi, Fiscale informatie 2027’ye göre götürü getiriler %1,27 (tasarruf), %6,38 (diğer varlıklar) ve %2,85 (borçlar), vergisiz varlık 60.280 € ve borç eşiği 3.900 € (geçici).',
+  },
+}[taal];
+const velden = [
+  { k: 'spaar', label: T.spaar, v: 80_000 },
+  { k: 'overig', label: T.overig, v: 50_000 },
+  { k: 'schulden', label: T.schulden, v: 0 },
+];
+---
+
+<section class="rekenhulp" data-rekenhulp="box3" data-taal={taal} aria-labelledby={`${uid}-titel`}>
+  <div class="rekenhulp__kop">
+    <p class="rekenhulp__soort">{T.soort}</p>
+    <h3 id={`${uid}-titel`} class="rekenhulp__titel">{T.titel}</h3>
+    <p class="rh-inleiding">{T.intro}</p>
+  </div>
+
+  <fieldset class="rekenhulp__jaren">
+    <legend class="sr-only">{T.jaar}</legend>
+    <label><input type="radio" name={`${uid}-jaar`} value="2026" checked /><span>2026</span></label>
+    <label><input type="radio" name={`${uid}-jaar`} value="2027" /><span>2027 <small>({T.voorlopig})</small></span></label>
+  </fieldset>
+
+  <div class="rekenhulp__invoer">
+    <div class="rh-raster">
+      {velden.map((f) => (
+        <div class="rh-veld rh-veld--klein">
+          <label for={`${uid}-${f.k}`}>{f.label}</label>
+          <input type="number" id={`${uid}-${f.k}`} data-in={f.k} min="0" step="1000" value={f.v} inputmode="numeric" />
+        </div>
+      ))}
+    </div>
+    <fieldset class="rh-keuze"><label><input type="checkbox" data-in="partner" /> {T.partner}</label></fieldset>
+  </div>
+
+  <div class="rekenhulp__uitkomst" aria-live="polite">
+    <div class="rh-vergelijk">
+      <div><p class="rh-kern__label">{T.belasting}</p><p class="rh-kern__bedrag" data-uit="belasting"></p></div>
+      <div><p class="rh-kern__label">{T.effectief}</p><p class="rh-kern__bedrag rh-kern__bedrag--zacht" data-uit="effectief"></p></div>
+    </div>
+    <table class="rh-tabel">
+      <tbody>
+        {T.rijen.map((r, i) => <tr class={i === 7 ? 'rh-tabel__nadruk' : ''}><th scope="row">{r}</th><td data-uit={`r${i}`}></td></tr>)}
+      </tbody>
+    </table>
+  </div>
+
+  <p class="rekenhulp__disclaimer">{ALGEMENE_GRONDSLAGEN[taal]} {T.disclaimer}</p>
+  <p class="rh-voorlopig" data-uit="voorlopig" hidden>{T.vl}</p>
+</section>
+
+<script>
+  import { box3 } from '../../lib/rekenhulpen/loon-vermogen';
+  import type { Jaar } from '../../lib/rekenhulpen/personeel-fiscaal';
+  import { euro, pct, type Taal } from '../../lib/rekenhulpen/taal';
+
+  document.querySelectorAll<HTMLElement>('[data-rekenhulp="box3"]').forEach((el) => {
+    const taal = (el.dataset.taal ?? 'nl') as Taal;
+    const e0 = (n: number) => euro(taal, n, 0);
+    const inp = (k: string) => el.querySelector<HTMLInputElement>(`[data-in="${k}"]`)!;
+    const num = (k: string) => Math.max(0, Number(inp(k).value) || 0);
+    const zet = (k: string, v: string) => (el.querySelector<HTMLElement>(`[data-uit="${k}"]`)!.textContent = v);
+    function update() {
+      const jaar = Number(el.querySelector<HTMLInputElement>('input[name$="-jaar"]:checked')!.value) as Jaar;
+      const u = box3({ jaar, spaar: num('spaar'), overig: num('overig'), schulden: num('schulden'), partner: inp('partner').checked });
+      zet('belasting', e0(u.belasting));
+      zet('effectief', pct(taal, u.effectief, 2));
+      [u.rendementSpaar, u.rendementOverig, -u.rendementSchuld, u.totaalRendement, u.rendementsgrondslag, u.vrij, u.grondslag, u.voordeel].forEach((v, i) => zet(`r${i}`, e0(v)));
+      el.querySelector<HTMLElement>('[data-uit="voorlopig"]')!.hidden = jaar !== 2027;
+    }
+    el.querySelectorAll('input').forEach((i) => i.addEventListener('input', update));
+    update();
+  });
+</script>

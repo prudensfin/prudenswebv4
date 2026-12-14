@@ -1,0 +1,143 @@
+---
+/** Tool "Berekening expatregeling" (27% vanaf 2027, 30% in 2026 en bij overgangsrecht). Berekening in de browser; drietalig. */
+import '../../styles/rekenhulp.css';
+import { ALGEMENE_GRONDSLAGEN } from '../../lib/rekenhulpen/register';
+import type { Taal } from '../../lib/rekenhulpen/taal';
+interface Props { taal?: Taal }
+const { taal = 'nl' } = Astro.props;
+const uid = `ex-${Math.random().toString(36).slice(2, 8)}`;
+const T = {
+  nl: {
+    soort: 'Rekenhulp', titel: 'Berekening expatregeling: belastingvrije vergoeding en netto voordeel', intro: 'Bereken hoeveel de werkgever belastingvrij mag vergoeden onder de expatregeling (voorheen 30%-regeling) en wat dit netto betekent voor de werknemer. Vanaf 2027 is het maximum 27%.',
+    jaar: 'Belastingjaar', voorlopig: 'voorlopig', loon: 'Bruto jaarloon zonder toepassing van de regeling',
+    cat: 'Situatie van de werknemer', normaal: 'Specifieke deskundigheid (algemene salarisnorm)', jong: 'Jonger dan 30 jaar met een kwalificerende mastertitel', onderzoek: 'Wetenschappelijk onderzoeker of arts in opleiding tot specialist (geen salarisnorm)',
+    overgang: 'Overgangsrecht: de expatregeling werd al toegepast in het laatste loontijdvak van 2023 (in 2027 blijft dan 30% van toepassing, met een lagere salarisnorm).',
+    vergoeding: 'Maximale belastingvrije vergoeding per jaar', pctLabel: 'Percentage', normLabel: 'Salarisnorm (belastbaar loon na vergoeding)', geenNorm: 'Geen salarisnorm', maxLabel: 'Maximaal loon voor de berekening',
+    belastbaar: 'Belastbaar loon', voordeel: 'Indicatief netto voordeel per jaar', nettoZonder: 'Netto zonder regeling', nettoMet: 'Netto met regeling',
+    disclaimer: 'Uitgangspunten: de werknemer voldoet aan de voorwaarden (onder meer de 150-kilometereis en een beschikking van de Belastingdienst), is het hele jaar in dienst, jonger dan de AOW-leeftijd en heeft geen fiscale partner of ander inkomen. Het netto voordeel is berekend met de box 1-tarieven, de algemene heffingskorting en de arbeidskorting; bijzondere beloningen, pensioen, de looptijd van maximaal vijf jaar en bijtellingen zijn niet meegenomen. Er worden geen gegevens opgeslagen of verzonden.',
+    vl: '2027: 27%, salarisnormen € 53.887 en € 40.961 (overgangsrecht € 49.262 en € 37.446) en maximum € 273.000 volgens de bijlage bij de Nieuwsbrief Loonheffingen 2027 (voorlopig).',
+    norm: 'Het belastbare loon mag na de vergoeding niet onder de salarisnorm komen; de vergoeding is daarom beperkt.',
+    geen: 'Het loon ligt niet boven de salarisnorm. Er kan geen belastingvrije vergoeding worden gegeven.',
+  },
+  en: {
+    soort: 'Calculator', titel: 'Calculate the expat scheme: tax-free allowance and net benefit', intro: 'Calculate how much the employer may pay tax-free under the expat scheme (formerly the 30% ruling) and what this means in net terms for the employee. From 2027 the maximum is 27%.',
+    jaar: 'Tax year', voorlopig: 'provisional', loon: 'Gross annual salary without applying the scheme',
+    cat: 'Employee’s situation', normaal: 'Specific expertise (general salary threshold)', jong: 'Under 30 with a qualifying master’s degree', onderzoek: 'Scientific researcher or doctor training as a specialist (no salary threshold)',
+    overgang: 'Transitional rule: the expat scheme was already applied in the last wage period of 2023 (in 2027, 30% then continues to apply, with a lower salary threshold).',
+    vergoeding: 'Maximum tax-free allowance per year', pctLabel: 'Percentage', normLabel: 'Salary threshold (taxable salary after allowance)', geenNorm: 'No salary threshold', maxLabel: 'Maximum salary for the calculation',
+    belastbaar: 'Taxable salary', voordeel: 'Indicative net benefit per year', nettoZonder: 'Net without the scheme', nettoMet: 'Net with the scheme',
+    disclaimer: 'Assumptions: the employee meets the conditions (including the 150-kilometre requirement and a decision from the Dutch Tax and Customs Administration), is employed for the full year, is below state pension age and has no tax partner or other income. The net benefit is calculated using the box 1 rates, the general tax credit and the labour tax credit; special remuneration, pension, the maximum term of five years and benefits in kind are not included. No data is stored or sent.',
+    vl: '2027: 27%, salary thresholds € 53,887 and € 40,961 (transitional rule € 49,262 and € 37,446) and maximum € 273,000 according to the annex to the Payroll Tax Newsletter 2027 (provisional).',
+    norm: 'After the allowance, the taxable salary may not fall below the salary threshold; the allowance is therefore limited.',
+    geen: 'The salary does not exceed the salary threshold. No tax-free allowance can be paid.',
+  },
+  tr: {
+    soort: 'Hesaplama', titel: 'Expat düzenlemesi hesaplama: vergisiz ödenek ve net avantaj', intro: 'İşverenin expat düzenlemesi (eski adıyla %30 kuralı) kapsamında ne kadar vergisiz ödeme yapabileceğini ve bunun çalışan için net olarak ne anlama geldiğini hesaplayın. 2027’den itibaren üst sınır %27’dir.',
+    jaar: 'Vergi yılı', voorlopig: 'geçici', loon: 'Düzenleme uygulanmadan brüt yıllık ücret',
+    cat: 'Çalışanın durumu', normaal: 'Özel uzmanlık (genel ücret eşiği)', jong: '30 yaşından küçük, nitelikli yüksek lisans derecesine sahip', onderzoek: 'Bilimsel araştırmacı veya uzmanlık eğitimindeki doktor (ücret eşiği yok)',
+    overgang: 'Geçiş hükmü: expat düzenlemesi 2023’ün son ücret döneminde zaten uygulanıyordu (2027’de bu durumda daha düşük bir ücret eşiğiyle %30 uygulanmaya devam eder).',
+    vergoeding: 'Yıllık azami vergisiz ödenek', pctLabel: 'Oran', normLabel: 'Ücret eşiği (ödenek sonrası vergiye tabi ücret)', geenNorm: 'Ücret eşiği yok', maxLabel: 'Hesaplama için azami ücret',
+    belastbaar: 'Vergiye tabi ücret', voordeel: 'Yıllık gösterge niteliğinde net avantaj', nettoZonder: 'Düzenleme olmadan net', nettoMet: 'Düzenleme ile net',
+    disclaimer: 'Varsayımlar: çalışan koşulları karşılıyor (150 kilometre şartı ve Hollanda Vergi İdaresi kararı dahil), tüm yıl çalışıyor, emeklilik (AOW) yaşının altında ve vergisel eşi veya başka geliri yok. Net avantaj kutu 1 oranları, genel vergi indirimi ve çalışma vergi indirimi ile hesaplanmıştır; özel ücret ödemeleri, emeklilik, en fazla beş yıllık süre ve ayni menfaatler dikkate alınmamıştır. Hiçbir veri saklanmaz veya gönderilmez.',
+    vl: '2027: Bordro Vergileri Bülteni 2027 ekine göre %27, ücret eşikleri 53.887 € ve 40.961 € (geçiş hükmü 49.262 € ve 37.446 €) ve üst sınır 273.000 € (geçici).',
+    norm: 'Ödenek sonrası vergiye tabi ücret, ücret eşiğinin altına düşemez; bu nedenle ödenek sınırlanmıştır.',
+    geen: 'Ücret, ücret eşiğinin üzerinde değil. Vergisiz ödenek verilemez.',
+  },
+}[taal];
+---
+
+<section class="rekenhulp" data-rekenhulp="expatregeling" data-taal={taal} data-norm={T.norm} data-geen={T.geen} data-geen-norm={T.geenNorm} aria-labelledby={`${uid}-titel`}>
+  <div class="rekenhulp__kop">
+    <p class="rekenhulp__soort">{T.soort}</p>
+    <h3 id={`${uid}-titel`} class="rekenhulp__titel">{T.titel}</h3>
+    <p class="rh-inleiding">{T.intro}</p>
+  </div>
+
+  <fieldset class="rekenhulp__jaren">
+    <legend class="sr-only">{T.jaar}</legend>
+    <label><input type="radio" name={`${uid}-jaar`} value="2026" /><span>2026</span></label>
+    <label><input type="radio" name={`${uid}-jaar`} value="2027" checked /><span>2027 <small>({T.voorlopig})</small></span></label>
+  </fieldset>
+
+  <div class="rekenhulp__invoer">
+    <div class="rh-veld">
+      <label for={`${uid}-l`}>{T.loon}</label>
+      <output for={`${uid}-l`} class="rh-veld__waarde rh-veld__waarde--groot" data-uit="loon"></output>
+      <input type="range" id={`${uid}-l`} data-in="loon" min="30000" max="300000" step="1000" value="80000" />
+    </div>
+    <fieldset class="rh-keuze">
+      <legend>{T.cat}</legend>
+      <label><input type="radio" name={`${uid}-cat`} value="normaal" checked /> {T.normaal}</label>
+      <label><input type="radio" name={`${uid}-cat`} value="jong" /> {T.jong}</label>
+      <label><input type="radio" name={`${uid}-cat`} value="onderzoek" /> {T.onderzoek}</label>
+    </fieldset>
+    <fieldset class="rh-keuze" data-overgang>
+      <label><input type="checkbox" data-in="overgang" /> {T.overgang}</label>
+    </fieldset>
+  </div>
+
+  <div class="rekenhulp__uitkomst" aria-live="polite">
+    <p class="rh-kern__label">{T.vergoeding}</p>
+    <p class="rh-kern__bedrag" data-uit="vergoeding"></p>
+    <p class="rh-veld__hint" data-uit="melding" hidden></p>
+    <table class="rh-tabel">
+      <tbody>
+        <tr><th scope="row">{T.pctLabel}</th><td data-uit="pct"></td></tr>
+        <tr><th scope="row">{T.normLabel}</th><td data-uit="norm"></td></tr>
+        <tr><th scope="row">{T.maxLabel}</th><td data-uit="max"></td></tr>
+        <tr><th scope="row">{T.belastbaar}</th><td data-uit="belastbaar"></td></tr>
+      </tbody>
+    </table>
+    <div class="rh-vergelijk">
+      <div><p class="rh-kern__label">{T.nettoZonder}</p><p class="rh-kern__bedrag rh-kern__bedrag--zacht" data-uit="zonder"></p></div>
+      <div><p class="rh-kern__label">{T.nettoMet}</p><p class="rh-kern__bedrag" data-uit="met"></p></div>
+    </div>
+    <div class="rh-verschil">
+      <p class="rh-kern__label">{T.voordeel}</p>
+      <p class="rh-verschil__bedrag" data-uit="voordeel"></p>
+    </div>
+  </div>
+
+  <p class="rekenhulp__disclaimer">{ALGEMENE_GRONDSLAGEN[taal]} {T.disclaimer}</p>
+  <p class="rh-voorlopig" data-uit="voorlopig" hidden>{T.vl}</p>
+</section>
+
+<script>
+  import { expatregeling, type ExpatCategorie, type Jaar } from '../../lib/rekenhulpen/personeel-fiscaal';
+  import { euro, pct, type Taal } from '../../lib/rekenhulpen/taal';
+
+  document.querySelectorAll<HTMLElement>('[data-rekenhulp="expatregeling"]').forEach((el) => {
+    const taal = (el.dataset.taal ?? 'nl') as Taal;
+    const e0 = (n: number) => euro(taal, n, 0);
+    const zet = (k: string, v: string) => (el.querySelector<HTMLElement>(`[data-uit="${k}"]`)!.textContent = v);
+    function update() {
+      const jaar = Number(el.querySelector<HTMLInputElement>('input[name$="-jaar"]:checked')!.value) as Jaar;
+      const categorie = el.querySelector<HTMLInputElement>('input[name$="-cat"]:checked')!.value as ExpatCategorie;
+      const r = el.querySelector<HTMLInputElement>('[data-in="loon"]')!;
+      r.style.setProperty('--vul', `${((+r.value - +r.min) / (+r.max - +r.min)) * 100}%`);
+      const overgangVeld = el.querySelector<HTMLElement>('[data-overgang]')!;
+      overgangVeld.hidden = jaar !== 2027;
+      const overgang = jaar === 2027 && el.querySelector<HTMLInputElement>('[data-in="overgang"]')!.checked;
+      const u = expatregeling({ jaar, loon: +r.value, categorie, overgang });
+      zet('loon', e0(+r.value));
+      zet('vergoeding', e0(u.vergoeding));
+      zet('pct', pct(taal, u.param.pct, 0));
+      zet('norm', u.norm === null ? el.dataset.geenNorm ?? '' : e0(u.norm));
+      zet('max', e0(u.param.max));
+      zet('belastbaar', e0(u.belastbaarLoon));
+      zet('zonder', e0(u.nettoZonder));
+      zet('met', e0(u.nettoMet));
+      zet('voordeel', e0(u.voordeel));
+      const m = el.querySelector<HTMLElement>('[data-uit="melding"]')!;
+      m.hidden = !(u.geenRecht || u.beperktDoorNorm);
+      m.textContent = u.geenRecht ? el.dataset.geen ?? '' : el.dataset.norm ?? '';
+      el.querySelector<HTMLElement>('[data-uit="voorlopig"]')!.hidden = jaar !== 2027;
+    }
+    el.querySelectorAll('input').forEach((i) => i.addEventListener('input', update));
+    update();
+  });
+</script>
+
+<style>
+  .rekenhulp fieldset[hidden] { display: none; }
+</style>

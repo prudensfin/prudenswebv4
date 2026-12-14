@@ -1,0 +1,178 @@
+---
+/** Toets "Welke grootteklasse heeft uw onderneming?" (artikel De jaarrekening). Berekening in de browser. */
+import '../../styles/rekenhulp.css';
+import { ALGEMENE_GRONDSLAGEN } from '../../lib/rekenhulpen/register';
+import { KLASSEN, KLASSE_LABELS } from '../../lib/rekenhulpen/jaarrekening';
+import type { Taal } from '../../lib/rekenhulpen/taal';
+interface Props { taal?: Taal }
+const { taal = 'nl' } = Astro.props;
+const KLASSE_LABEL = KLASSE_LABELS[taal];
+const uid = `gk-${Math.random().toString(36).slice(2, 8)}`;
+const T = {
+  nl: {
+    soort: 'Toets', titel: 'Toets grootteklasse: micro, klein, middelgroot of groot', intro: 'Indicatieve beoordeling voor een bestaande rechtspersoon, over twee opeenvolgende boekjaren.',
+    jaren: ['Voorgaand boekjaar', 'Huidig boekjaar'], balans: 'Balanstotaal (€)', omzet: 'Netto-omzet (€)', werknemers: 'Gemiddeld aantal werknemers',
+    eerder: 'Grootteklasse vóór de twee ingevoerde boekjaren', uitkomst: 'Indicatieve wettelijke grootteklasse', caption: 'Uitkomst en gevolgen',
+    rijen: ['Cijfers voorgaand boekjaar, op zichzelf', 'Cijfers huidig boekjaar, op zichzelf', 'Winst-en-verliesrekening openbaar maken', 'Bestuursverslag openbaar maken', 'Wettelijke accountantscontrole', 'Vrijstelling consolidatie wegens omvang'],
+    disclaimer: 'Uitgangspunten: de grensbedragen voor boekjaren vanaf 1 januari 2024, minimaal twee van de drie criteria, en een andere grootteklasse pas als de cijfers op twee opeenvolgende balansdata daartoe leiden. Gebruik bij een groep de wettelijk relevante groepscijfers. Nieuw opgerichte rechtspersonen, groepsvrijstellingen en organisaties van openbaar belang vragen een afzonderlijke beoordeling. Er worden geen gegevens opgeslagen of verzonden.',
+  },
+  en: {
+    soort: 'Test', titel: 'Check your size category: micro, small, medium-sized or large', intro: 'Indicative assessment for an existing legal entity, over two consecutive financial years.',
+    jaren: ['Previous financial year', 'Current financial year'], balans: 'Balance sheet total (€)', omzet: 'Net turnover (€)', werknemers: 'Average number of employees',
+    eerder: 'Size category before the two financial years entered', uitkomst: 'Indicative statutory size category', caption: 'Outcome and consequences',
+    rijen: ['Figures for the previous financial year, on their own', 'Figures for the current financial year, on their own', 'Publish the profit and loss account', 'Publish the management report', 'Statutory audit', 'Consolidation exemption based on size'],
+    disclaimer: 'Assumptions: the thresholds for financial years from 1 January 2024, at least two of the three criteria, and a different size category only when the figures on two consecutive balance sheet dates lead to it. For a group, use the legally relevant group figures. Newly incorporated legal entities, group exemptions and public-interest entities require a separate assessment. No data is stored or sent.',
+  },
+  tr: {
+    soort: 'Test', titel: 'Büyüklük sınıfı testi: mikro, küçük, orta veya büyük', intro: 'Mevcut bir tüzel kişi için, art arda iki hesap dönemine dayalı gösterge niteliğinde değerlendirme.',
+    jaren: ['Önceki hesap dönemi', 'Cari hesap dönemi'], balans: 'Bilanço toplamı (€)', omzet: 'Net satışlar (€)', werknemers: 'Ortalama çalışan sayısı',
+    eerder: 'Girilen iki hesap döneminden önceki büyüklük sınıfı', uitkomst: 'Gösterge niteliğinde yasal büyüklük sınıfı', caption: 'Sonuç ve etkileri',
+    rijen: ['Önceki hesap dönemi rakamları, tek başına', 'Cari hesap dönemi rakamları, tek başına', 'Gelir tablosunun yayımlanması', 'Yönetim raporunun yayımlanması', 'Yasal denetim', 'Büyüklük nedeniyle konsolidasyon muafiyeti'],
+    disclaimer: 'Varsayımlar: 1 Ocak 2024’ten itibaren başlayan hesap dönemleri için eşik değerler, üç kriterden en az ikisi ve farklı bir büyüklük sınıfına ancak art arda iki bilanço tarihindeki rakamlar bunu gerektirdiğinde geçiş. Bir grupta yasal açıdan ilgili grup rakamlarını kullanın. Yeni kurulan tüzel kişiler, grup muafiyetleri ve kamu yararı kuruluşları ayrı bir değerlendirme gerektirir. Hiçbir veri saklanmaz veya gönderilmez.',
+  },
+}[taal];
+const jaren = [
+  { k: 'v', titel: T.jaren[0], balans: 5_500_000, omzet: 11_000_000, werknemers: 30 },
+  { k: 'h', titel: T.jaren[1], balans: 6_000_000, omzet: 12_000_000, werknemers: 35 },
+];
+---
+
+<section class="rekenhulp" data-rekenhulp="grootteklasse" data-taal={taal} aria-labelledby={`${uid}-titel`}>
+  <div class="rekenhulp__kop">
+    <p class="rekenhulp__soort">{T.soort}</p>
+    <h3 id={`${uid}-titel`} class="rekenhulp__titel">{T.titel}</h3>
+    <p class="rh-inleiding">{T.intro}</p>
+  </div>
+
+  <div class="rekenhulp__invoer">
+    <div class="rh-raster rh-raster--jaren">
+      {
+        jaren.map((j) => (
+          <fieldset class="rh-jaar">
+            <legend>{j.titel}</legend>
+            <div class="rh-veld rh-veld--klein">
+              <label for={`${uid}-${j.k}-b`}>{T.balans}</label>
+              <input type="number" id={`${uid}-${j.k}-b`} data-in={`${j.k}-balans`} min="0" step="50000" value={j.balans} inputmode="numeric" />
+            </div>
+            <div class="rh-veld rh-veld--klein">
+              <label for={`${uid}-${j.k}-o`}>{T.omzet}</label>
+              <input type="number" id={`${uid}-${j.k}-o`} data-in={`${j.k}-omzet`} min="0" step="50000" value={j.omzet} inputmode="numeric" />
+            </div>
+            <div class="rh-veld rh-veld--klein">
+              <label for={`${uid}-${j.k}-w`}>{T.werknemers}</label>
+              <input type="number" id={`${uid}-${j.k}-w`} data-in={`${j.k}-werknemers`} min="0" step="1" value={j.werknemers} inputmode="numeric" />
+            </div>
+          </fieldset>
+        ))
+      }
+    </div>
+
+    <fieldset class="rh-keuze rh-keuze--rij">
+      <legend>{T.eerder}</legend>
+      {KLASSEN.map((k) => <label><input type="radio" name={`${uid}-eerder`} value={k} checked={k === 'klein'} /> {KLASSE_LABEL[k]}</label>)}
+    </fieldset>
+  </div>
+
+  <div class="rekenhulp__uitkomst" aria-live="polite">
+    <p class="rh-kern__label">{T.uitkomst}</p>
+    <p class="rh-gk__uitkomst" data-uit="klasse"></p>
+    <ol class="rh-gk__schaal" aria-hidden="true">
+      {KLASSEN.map((k) => <li data-klasse={k}>{KLASSE_LABEL[k]}</li>)}
+    </ol>
+    <table class="rh-tabel">
+      <caption class="sr-only">{T.caption}</caption>
+      <tbody>
+        <tr><th scope="row">{T.rijen[0]}</th><td data-uit="v-klasse"></td></tr>
+        <tr><th scope="row">{T.rijen[1]}</th><td data-uit="h-klasse"></td></tr>
+        <tr><th scope="row">{T.rijen[2]}</th><td data-uit="wv"></td></tr>
+        <tr><th scope="row">{T.rijen[3]}</th><td data-uit="bv"></td></tr>
+        <tr><th scope="row">{T.rijen[4]}</th><td data-uit="controle"></td></tr>
+        <tr><th scope="row">{T.rijen[5]}</th><td data-uit="cons"></td></tr>
+      </tbody>
+    </table>
+    <p class="rh-toelichting" data-uit="tekst"></p>
+  </div>
+
+  <p class="rekenhulp__disclaimer">
+    {ALGEMENE_GRONDSLAGEN[taal]} {T.disclaimer}
+  </p>
+</section>
+
+<style>
+  .rh-keuze--rij { display: flex; flex-wrap: wrap; gap: 4px 22px; }
+  .rh-keuze--rij legend { width: 100%; }
+  .rh-gk__uitkomst { margin: 6px 0 14px !important; font-family: var(--font-kop); font-size: clamp(2.2rem, 5vw, 3rem); line-height: 1; color: var(--petrol-dark); }
+  .rh-gk__schaal { list-style: none; margin: 0 0 22px !important; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .rh-gk__schaal li { margin: 0 !important; padding: 10px 6px; text-align: center; border-radius: 10px; background: var(--achtergrond); color: var(--tekst-3); font-size: 0.92rem; transition: background 0.2s, color 0.2s; }
+  .rh-gk__schaal li::before { display: none; }
+  .rh-gk__schaal li.is-actief { background: var(--petrol) !important; color: #fff !important; font-weight: 700; }
+</style>
+
+<script>
+  import { grootteklasse, klasseVanJaar, GEVOLGEN_T, KLASSE_LABELS, type Klasse } from '../../lib/rekenhulpen/jaarrekening';
+  import type { Taal } from '../../lib/rekenhulpen/taal';
+
+  const TEKST = {
+    nl: {
+      blijft: (e: string) => `De cijfers wijken in ten minste één jaar af van de klasse ${e}, maar niet op twee opeenvolgende balansdata in dezelfde richting. De onderneming blijft daarom ${e}. Volg de ontwikkeling in het volgende boekjaar.`,
+      anders: (k: string) => `Op twee opeenvolgende balansdata leiden de cijfers tot een andere klasse. Vanaf het huidige boekjaar geldt indicatief de klasse ${k}.`,
+      past: (k: string) => `De cijfers passen in beide jaren bij de klasse ${k}.`,
+      controle: ' Een wettelijke controle kan al voor het huidige boekjaar verplicht zijn; stem dit tijdig af.',
+    },
+    en: {
+      blijft: (e: string) => `In at least one year the figures differ from the ${e} category, but not on two consecutive balance sheet dates in the same direction. The company therefore remains ${e}. Monitor developments in the next financial year.`,
+      anders: (k: string) => `On two consecutive balance sheet dates the figures lead to a different category. From the current financial year, the ${k} category applies indicatively.`,
+      past: (k: string) => `In both years the figures fit the ${k} category.`,
+      controle: ' A statutory audit may already be required for the current financial year; arrange this in good time.',
+    },
+    tr: {
+      blijft: (e: string) => `Rakamlar en az bir yılda ${e} sınıfından farklı, ancak art arda iki bilanço tarihinde aynı yönde değil. Bu nedenle şirket ${e} sınıfında kalır. Bir sonraki hesap dönemindeki gelişmeyi izleyin.`,
+      anders: (k: string) => `Art arda iki bilanço tarihinde rakamlar farklı bir sınıfa işaret ediyor. Cari hesap döneminden itibaren gösterge niteliğinde ${k} sınıfı geçerlidir.`,
+      past: (k: string) => `Rakamlar her iki yılda da ${k} sınıfına uyuyor.`,
+      controle: ' Cari hesap dönemi için yasal denetim zorunlu olabilir; bunu zamanında planlayın.',
+    },
+  };
+
+  document.querySelectorAll<HTMLElement>('[data-rekenhulp="grootteklasse"]').forEach((el) => {
+    const taal = (el.dataset.taal ?? 'nl') as Taal;
+    const X = TEKST[taal];
+    const KLASSE_LABEL = KLASSE_LABELS[taal];
+    const GEVOLGEN = GEVOLGEN_T[taal];
+    const klein = (k: Klasse) => (taal === 'en' ? KLASSE_LABEL[k].toLowerCase() : KLASSE_LABEL[k].toLocaleLowerCase(taal === 'tr' ? 'tr-TR' : 'nl-NL'));
+    const num = (k: string) => Math.max(0, Number(el.querySelector<HTMLInputElement>(`[data-in="${k}"]`)!.value) || 0);
+    const uit = (k: string) => el.querySelector<HTMLElement>(`[data-uit="${k}"]`)!;
+    const jaar = (p: string) => ({ balans: num(`${p}-balans`), omzet: num(`${p}-omzet`), werknemers: num(`${p}-werknemers`) });
+
+    function update() {
+      const eerder = (el.querySelector<HTMLInputElement>('input[type="radio"]:checked')?.value ?? 'klein') as Klasse;
+      const v = jaar('v');
+      const h = jaar('h');
+      const kv = klasseVanJaar(v);
+      const kh = klasseVanJaar(h);
+      const k = grootteklasse(v, h, eerder);
+      const g = GEVOLGEN[k];
+      uit('klasse').textContent = KLASSE_LABEL[k];
+      el.querySelectorAll<HTMLElement>('.rh-gk__schaal li').forEach((li) => li.classList.toggle('is-actief', li.dataset.klasse === k));
+      uit('v-klasse').textContent = KLASSE_LABEL[kv];
+      uit('h-klasse').textContent = KLASSE_LABEL[kh];
+      uit('wv').textContent = g.wvOpenbaar;
+      uit('bv').textContent = g.bestuursverslag;
+      uit('controle').textContent = g.controle;
+      uit('cons').textContent = g.consolidatie;
+      let tekst: string;
+      if (k === eerder && (kv !== eerder || kh !== eerder)) {
+        tekst = X.blijft(klein(eerder));
+      } else if (k !== eerder) {
+        tekst = X.anders(klein(k));
+      } else {
+        tekst = X.past(klein(k));
+      }
+      if ((k === 'middelgroot' || k === 'groot') && eerder !== 'middelgroot' && eerder !== 'groot') {
+        tekst += X.controle;
+      }
+      uit('tekst').textContent = tekst;
+    }
+    el.querySelectorAll('input').forEach((i) => i.addEventListener('input', update));
+    update();
+  });
+</script>

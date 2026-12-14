@@ -1,0 +1,277 @@
+---
+/**
+ * Rekenhulp "Eenmanszaak of B.V. – fiscale indicatie".
+ * Herbruikbaar (artikel én latere sectie Rekenhulpen). Berekening volledig in de browser:
+ * geen opslag, geen cookies, geen tracking.
+ */
+import { PARAMETERS } from '../../lib/rekenhulpen/eenmanszaak-bv';
+import '../../styles/rekenhulp.css';
+import { ALGEMENE_GRONDSLAGEN } from '../../lib/rekenhulpen/register';
+import type { Taal } from '../../lib/rekenhulpen/taal';
+
+interface Props {
+  /** Startwaarden. */
+  jaar?: 2026 | 2027;
+  winst?: number;
+  taal?: Taal;
+}
+const { jaar = 2027, winst = 150000, taal = 'nl' } = Astro.props;
+const T = {
+  nl: {
+    soort: 'Rekenhulp', titel: 'Berekening netto inkomen: eenmanszaak of B.V.', jaar: 'Belastingjaar', voorlopig: 'voorlopig',
+    winst: 'Jaarwinst vóór ondernemersbeloning', salaris: 'Bruto DGA-salaris', kosten: 'Extra jaarlijkse kosten B.V. (€)', dividend: 'Winstuitkering als dividend',
+    nettoE: 'Eenmanszaak · netto resultaat', nettoB: 'B.V. · netto privé-inkomen', inBv: 'Vermogen dat in de B.V. blijft', E: 'Eenmanszaak', B: 'B.V. (privé)',
+    caption: 'Uitsplitsing van de belastingen', ibE: 'Inkomstenbelasting eenmanszaak', zvwE: 'Bijdrage Zvw eenmanszaak', ibB: 'Inkomstenbelasting DGA', zvwB: 'Bijdrage Zvw DGA', vpb: 'Vennootschapsbelasting', box2: 'Box 2-heffing', inBv2: 'Resultaat dat binnen de B.V. blijft',
+    verschil: 'Indicatief fiscaal verschil',
+    disclaimer: 'Deze rekenhulp geeft een indicatie op basis van de vermelde uitgangspunten en is geen persoonlijk advies. Er worden geen gegevens opgeslagen of verzonden.',
+    grondslagen: 'Uitgangspunten en gebruikte cijfers',
+    punten: [
+      'Ondernemer onder de AOW-leeftijd, volledig belastingplichtig in Nederland, zonder fiscale partner, andere inkomsten of persoonlijke aftrekposten.',
+      'Eenmanszaak: urencriterium gehaald; zelfstandigenaftrek en mkb-winstvrijstelling toegepast, geen startersaftrek. Het voordeel van deze aftrekposten is beperkt tot het tarief van de tweede schijf (tariefsaanpassing).',
+      'Arbeidskorting eenmanszaak over de winst vóór ondernemersaftrek en mkb-winstvrijstelling; bijdrage Zvw over de belastbare winst.',
+      'B.V.: de DGA is niet verzekerd voor de werknemersverzekeringen en betaalt de inkomensafhankelijke bijdrage Zvw zelf. Dividend telt mee voor de afbouw van de algemene heffingskorting.',
+      'Dividend wordt in hetzelfde jaar uitgekeerd; het niet-uitgekeerde deel blijft na vennootschapsbelasting in de B.V. Een verlies in de B.V. wordt niet verrekend.',
+      'Niet meegenomen: investeringsaftrek, oudedagsvoorziening, fiscale partnerverdeling, dividendbelasting als voorheffing en eventuele toekomstige box 2-heffing over ingehouden winst.',
+    ],
+    voorlopigNoot: 'De cijfers voor 2027 zijn voorlopig en gebaseerd op de officiële informatie van de Belastingdienst per 13 december 2026. De wetgeving is nog niet definitief vastgesteld.',
+  },
+  en: {
+    soort: 'Calculator', titel: 'Calculate net income: sole proprietorship or B.V.', jaar: 'Tax year', voorlopig: 'provisional',
+    winst: 'Annual profit before entrepreneur’s remuneration', salaris: 'Gross director’s salary (DGA)', kosten: 'Additional annual costs of the B.V. (€)', dividend: 'Profit distributed as dividend',
+    nettoE: 'Sole proprietorship · net result', nettoB: 'B.V. · net private income', inBv: 'Capital retained in the B.V.', E: 'Sole proprietorship', B: 'B.V. (private)',
+    caption: 'Breakdown of taxes', ibE: 'Income tax, sole proprietorship', zvwE: 'Zvw contribution, sole proprietorship', ibB: 'Income tax, director', zvwB: 'Zvw contribution, director', vpb: 'Corporate income tax', box2: 'Box 2 tax', inBv2: 'Result retained within the B.V.',
+    verschil: 'Indicative tax difference',
+    disclaimer: 'This calculator gives an indication based on the stated assumptions and is not personal advice. No data is stored or sent.',
+    grondslagen: 'Assumptions and figures used',
+    punten: [
+      'Entrepreneur below state pension age, fully taxable in the Netherlands, without a tax partner, other income or personal deductions.',
+      'Sole proprietorship: hours criterion met; self-employed deduction and SME profit exemption applied, no start-up deduction. The benefit of these deductions is limited to the rate of the second bracket (rate adjustment).',
+      'Labour tax credit for the sole proprietorship on the profit before entrepreneur deductions and SME profit exemption; Zvw contribution on the taxable profit.',
+      'B.V.: the director-major shareholder is not insured under the employee insurance schemes and pays the income-related Zvw contribution personally. Dividend counts towards the phase-out of the general tax credit.',
+      'Dividend is distributed in the same year; the undistributed part remains in the B.V. after corporate income tax. A loss in the B.V. is not offset.',
+      'Not included: investment allowance, retirement provision, allocation between tax partners, dividend withholding tax as a prepayment and any future box 2 tax on retained profit.',
+    ],
+    voorlopigNoot: 'The figures for 2027 are provisional and based on the official information of the Dutch Tax and Customs Administration as at 13 December 2026. The legislation has not yet been finally adopted.',
+  },
+  tr: {
+    soort: 'Hesaplama', titel: 'Net gelir hesaplama: şahıs işletmesi veya B.V.', jaar: 'Vergi yılı', voorlopig: 'geçici',
+    winst: 'Girişimci ücreti öncesi yıllık kâr', salaris: 'Yönetici-büyük hissedarın brüt maaşı', kosten: 'B.V.’nin ek yıllık giderleri (€)', dividend: 'Temettü olarak dağıtılan kâr',
+    nettoE: 'Şahıs işletmesi · net sonuç', nettoB: 'B.V. · net şahsi gelir', inBv: 'B.V.’de kalan sermaye', E: 'Şahıs işletmesi', B: 'B.V. (şahsi)',
+    caption: 'Vergilerin dağılımı', ibE: 'Gelir vergisi, şahıs işletmesi', zvwE: 'Zvw katkısı, şahıs işletmesi', ibB: 'Gelir vergisi, yönetici', zvwB: 'Zvw katkısı, yönetici', vpb: 'Kurumlar vergisi', box2: 'Box 2 vergisi', inBv2: 'B.V. içinde kalan sonuç',
+    verschil: 'Gösterge niteliğinde vergisel fark',
+    disclaimer: 'Bu hesaplama aracı belirtilen varsayımlara dayalı bir gösterge sunar ve kişisel tavsiye değildir. Hiçbir veri saklanmaz veya gönderilmez.',
+    grondslagen: 'Varsayımlar ve kullanılan rakamlar',
+    punten: [
+      'Emeklilik yaşının altında, Hollanda’da tam mükellef, vergisel partneri, başka geliri veya kişisel indirimleri olmayan girişimci.',
+      'Şahıs işletmesi: saat kriteri karşılanmış; serbest çalışan indirimi ve KOBİ kâr muafiyeti uygulanmış, başlangıç indirimi yok. Bu indirimlerin avantajı ikinci dilimin oranıyla sınırlıdır (oran düzeltmesi).',
+      'Şahıs işletmesinde çalışma indirimi, girişimci indirimleri ve KOBİ kâr muafiyetinden önceki kâr üzerinden; Zvw katkısı vergiye tabi kâr üzerinden.',
+      'B.V.: yönetici-büyük hissedar çalışan sigortaları kapsamında sigortalı değildir ve gelire bağlı Zvw katkısını kendisi öder. Temettü, genel vergi indiriminin azaltılmasında dikkate alınır.',
+      'Temettü aynı yıl dağıtılır; dağıtılmayan kısım kurumlar vergisinden sonra B.V.’de kalır. B.V.’deki zarar mahsup edilmez.',
+      'Dahil edilmeyenler: yatırım indirimi, emeklilik birikimi, vergisel partnerler arası dağılım, ön ödeme niteliğindeki temettü stopajı ve dağıtılmayan kâr üzerinden gelecekte doğabilecek box 2 vergisi.',
+    ],
+    voorlopigNoot: '2027 rakamları geçicidir ve Hollanda Vergi Dairesi’nin 13 Aralık 2026 tarihli resmî bilgilerine dayanmaktadır. Mevzuat henüz kesinleşmemiştir.',
+  },
+}[taal];
+const uid = `rh-${Math.random().toString(36).slice(2, 8)}`;
+const loon = PARAMETERS[jaar].gebruikelijkLoon;
+---
+
+<section class="rekenhulp" data-rekenhulp="eenmanszaak-bv" data-jaar={jaar} data-taal={taal} aria-labelledby={`${uid}-titel`}>
+  <div class="rekenhulp__kop">
+    <p class="rekenhulp__soort">{T.soort}</p>
+    <h3 id={`${uid}-titel`} class="rekenhulp__titel">{T.titel}</h3>
+  </div>
+
+  <fieldset class="rekenhulp__jaren">
+    <legend class="sr-only">{T.jaar}</legend>
+    <label><input type="radio" name={`${uid}-jaar`} value="2026" checked={jaar === 2026} /><span>2026</span></label>
+    <label><input type="radio" name={`${uid}-jaar`} value="2027" checked={jaar === 2027} /><span>2027 <small>({T.voorlopig})</small></span></label>
+  </fieldset>
+
+  <div class="rekenhulp__invoer">
+    <div class="rh-veld">
+      <label for={`${uid}-winst`}>{T.winst}</label>
+      <output for={`${uid}-winst`} class="rh-veld__waarde rh-veld__waarde--groot" data-uit="winst"></output>
+      <input type="range" id={`${uid}-winst`} data-in="winst" min="20000" max="400000" step="1000" value={winst} />
+    </div>
+    <div class="rh-veld">
+      <label for={`${uid}-salaris`}>{T.salaris}</label>
+      <output for={`${uid}-salaris`} class="rh-veld__waarde" data-uit="salaris"></output>
+      <input type="range" id={`${uid}-salaris`} data-in="salaris" min="0" max="200000" step="1000" value={loon} />
+      <p class="rh-veld__hint" data-uit="loonhint" hidden></p>
+    </div>
+    <div class="rh-veld">
+      <label for={`${uid}-kosten`}>{T.kosten}</label>
+      <input type="number" id={`${uid}-kosten`} data-in="kosten" min="0" step="250" value="0" inputmode="numeric" />
+    </div>
+    <div class="rh-veld">
+      <label for={`${uid}-dividend`}>{T.dividend}</label>
+      <output for={`${uid}-dividend`} class="rh-veld__waarde" data-uit="dividendpct"></output>
+      <input type="range" id={`${uid}-dividend`} data-in="dividend" min="0" max="100" step="5" value="100" />
+      <div class="rh-veld__schaal" aria-hidden="true"><span>{taal === 'tr' ? '%0' : '0%'}</span><span>{taal === 'tr' ? '%50' : '50%'}</span><span>{taal === 'tr' ? '%100' : '100%'}</span></div>
+    </div>
+  </div>
+
+  <div class="rekenhulp__uitkomst" aria-live="polite">
+    <div class="rh-kern">
+      <div>
+        <p class="rh-kern__label">{T.nettoE}</p>
+        <p class="rh-kern__bedrag" data-uit="nettoE"></p>
+      </div>
+      <div>
+        <p class="rh-kern__label">{T.nettoB}</p>
+        <p class="rh-kern__bedrag" data-uit="nettoB"></p>
+      </div>
+      <div>
+        <p class="rh-kern__label">{T.inBv}</p>
+        <p class="rh-kern__bedrag rh-kern__bedrag--zacht" data-uit="inBv"></p>
+      </div>
+    </div>
+
+    <div class="rh-balken" aria-hidden="true">
+      <div class="rh-balk">
+        <div class="rh-balk__kop"><span>{T.E}</span><span data-uit="nettoE2"></span></div>
+        <div class="rh-balk__baan"><div class="rh-balk__vulling rh-balk__vulling--zeegroen" data-balk="E"></div></div>
+      </div>
+      <div class="rh-balk">
+        <div class="rh-balk__kop"><span>{T.B}</span><span data-uit="nettoB2"></span></div>
+        <div class="rh-balk__baan"><div class="rh-balk__vulling" data-balk="B"></div></div>
+      </div>
+    </div>
+
+    <table class="rh-tabel">
+      <caption class="sr-only">{T.caption}</caption>
+      <tbody>
+        <tr><th scope="row">{T.ibE}</th><td data-uit="ibE"></td></tr>
+        <tr><th scope="row">{T.zvwE}</th><td data-uit="zvwE"></td></tr>
+        <tr><th scope="row">{T.ibB}</th><td data-uit="ibB"></td></tr>
+        <tr><th scope="row">{T.zvwB}</th><td data-uit="zvwB"></td></tr>
+        <tr><th scope="row">{T.vpb}</th><td data-uit="vpb"></td></tr>
+        <tr><th scope="row">{T.box2}</th><td data-uit="box2"></td></tr>
+        <tr class="rh-tabel__nadruk"><th scope="row">{T.inBv2}</th><td data-uit="inBv2"></td></tr>
+      </tbody>
+    </table>
+
+    <div class="rh-verschil">
+      <p class="rh-kern__label">{T.verschil}</p>
+      <p class="rh-verschil__bedrag" data-uit="verschil"></p>
+      <p class="rh-verschil__tekst" data-uit="verschiltekst"></p>
+    </div>
+  </div>
+
+  <p class="rekenhulp__disclaimer">
+    {ALGEMENE_GRONDSLAGEN[taal]}{' '}{T.disclaimer}
+  </p>
+
+  <details class="rekenhulp__uitgangspunten">
+    <summary>{T.grondslagen} <span data-uit="jaarlabel"></span></summary>
+    <ul>{T.punten.map((p) => <li>{p}</li>)}</ul>
+    <dl class="rh-cijfers" data-uit="cijfers"></dl>
+    <p class="rh-voorlopig" data-uit="voorlopig" hidden>{T.voorlopigNoot}</p>
+  </details>
+</section>
+
+<script>
+  import { bereken, PARAMETERS, type Jaar } from '../../lib/rekenhulpen/eenmanszaak-bv';
+  import { euro as euroT, pctMax, type Taal } from '../../lib/rekenhulpen/taal';
+
+  const TEKST = {
+    nl: { tot: 'tot', daarboven: 'daarboven', max: 'max.', afbouw: 'afbouw', boven: 'boven', box1: 'Box 1', ahk: 'Algemene heffingskorting', ak: 'Arbeidskorting', za: 'Zelfstandigenaftrek', mkb: 'Mkb-winstvrijstelling', zvw: 'Bijdrage Zvw (zelf te betalen)', vpb: 'Vennootschapsbelasting', box2: 'Box 2', gl: 'Normbedrag gebruikelijk loon', geen: 'Geen verschil in netto privé-inkomen.', bv: 'Hoger netto privé-inkomen bij de B.V.', ez: 'Hoger netto privé-inkomen bij de eenmanszaak.', blijft: (b: string) => ` Daarnaast blijft ${b} na vennootschapsbelasting in de B.V.; bij latere uitkering volgt box 2-heffing.`, hint: (b: string) => `Lager dan het normbedrag gebruikelijk loon (${b}). Een lager loon is alleen onder voorwaarden mogelijk.`, voorlopig: 'voorlopig' },
+    en: { tot: 'up to', daarboven: 'above that', max: 'max.', afbouw: 'phase-out', boven: 'above', box1: 'Box 1', ahk: 'General tax credit', ak: 'Labour tax credit', za: 'Self-employed deduction', mkb: 'SME profit exemption', zvw: 'Zvw contribution (paid personally)', vpb: 'Corporate income tax', box2: 'Box 2', gl: 'Standard amount customary salary', geen: 'No difference in net private income.', bv: 'Higher net private income with the B.V.', ez: 'Higher net private income with the sole proprietorship.', blijft: (b: string) => ` In addition, ${b} remains in the B.V. after corporate income tax; box 2 tax applies on a later distribution.`, hint: (b: string) => `Lower than the standard amount for the customary salary (${b}). A lower salary is only possible under conditions.`, voorlopig: 'provisional' },
+    tr: { tot: '’ya kadar', daarboven: 'üzeri', max: 'en fazla', afbouw: 'azaltma', boven: 'üzerinde', box1: 'Box 1', ahk: 'Genel vergi indirimi', ak: 'Çalışma indirimi', za: 'Serbest çalışan indirimi', mkb: 'KOBİ kâr muafiyeti', zvw: 'Zvw katkısı (kişinin kendisi öder)', vpb: 'Kurumlar vergisi', box2: 'Box 2', gl: 'Olağan ücret norm tutarı', geen: 'Net şahsi gelirde fark yok.', bv: 'B.V. ile net şahsi gelir daha yüksek.', ez: 'Şahıs işletmesi ile net şahsi gelir daha yüksek.', blijft: (b: string) => ` Ayrıca kurumlar vergisinden sonra ${b} B.V.’de kalır; daha sonra dağıtıldığında box 2 vergisi uygulanır.`, hint: (b: string) => `Olağan ücret norm tutarının (${b}) altında. Daha düşük bir ücret yalnızca belirli koşullarda mümkündür.`, voorlopig: 'geçici' },
+  };
+
+  function cijfers(jaar: Jaar, taal: Taal): string {
+    const p = PARAMETERS[jaar];
+    const W = TEKST[taal];
+    const euro = (n: number) => euroT(taal, n);
+    const pct = (n: number) => pctMax(taal, n, 3);
+    const tot = (a: string, b: string) => (taal === 'tr' ? `${b}${W.tot} ${a}` : `${a} ${W.tot} ${b}`);
+    const rijen: [string, string][] = [
+      [W.box1, `${tot(pct(p.schijven[0].tarief), euro(p.schijven[0].tot))}; ${tot(pct(p.schijven[1].tarief), euro(p.schijven[1].tot))}; ${W.daarboven} ${pct(p.topTarief)}`],
+      [W.ahk, `${W.max} ${euro(p.ahk.max)}, ${W.afbouw} ${pct(p.ahk.afbouw)} ${W.boven} ${euro(p.ahk.afbouwVanaf)}`],
+      [W.ak, `${W.max} ${euro(p.ak.max)}, ${W.afbouw} ${pct(p.ak.afbouw)} ${W.boven} ${euro(p.ak.afbouwVanaf)}`],
+      [W.za, euro(p.zelfstandigenaftrek)],
+      [W.mkb, pct(p.mkbVrijstelling)],
+      [W.zvw, tot(pct(p.zvw.pct), euro(p.zvw.max))],
+      [W.vpb, `${tot(pct(p.vpb.laag), euro(p.vpb.grens))}; ${W.daarboven} ${pct(p.vpb.hoog)}`],
+      [W.box2, `${tot(pct(p.box2.laag), euro(p.box2.grens))}; ${W.daarboven} ${pct(p.box2.hoog)}`],
+      [W.gl, euro(p.gebruikelijkLoon)],
+    ];
+    return rijen.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-rekenhulp="eenmanszaak-bv"]').forEach((el) => {
+    const taal = (el.dataset.taal ?? 'nl') as Taal;
+    const W = TEKST[taal];
+    const euro = (n: number) => euroT(taal, n);
+    const q = <T extends Element>(s: string) => el.querySelector<T>(s)!;
+    const uit = (k: string) => el.querySelectorAll<HTMLElement>(`[data-uit="${k}"]`);
+    const zet = (k: string, v: string) => uit(k).forEach((n) => (n.textContent = v));
+    const winstIn = q<HTMLInputElement>('[data-in="winst"]');
+    const salarisIn = q<HTMLInputElement>('[data-in="salaris"]');
+    const kostenIn = q<HTMLInputElement>('[data-in="kosten"]');
+    const dividendIn = q<HTMLInputElement>('[data-in="dividend"]');
+    const jaren = el.querySelectorAll<HTMLInputElement>('.rekenhulp__jaren input');
+    let salarisAangepast = false;
+    let vorigJaar = Number(el.dataset.jaar) as Jaar;
+
+    const vul = (input: HTMLInputElement) => {
+      const min = Number(input.min), max = Number(input.max);
+      input.style.setProperty('--vul', `${((Number(input.value) - min) / (max - min)) * 100}%`);
+    };
+
+    function update() {
+      const jaar = Number([...jaren].find((j) => j.checked)?.value ?? 2027) as Jaar;
+      const p = PARAMETERS[jaar];
+      if (jaar !== vorigJaar && !salarisAangepast) salarisIn.value = String(p.gebruikelijkLoon);
+      vorigJaar = jaar;
+      const u = bereken({
+        jaar,
+        winst: Number(winstIn.value),
+        salaris: Number(salarisIn.value),
+        extraKosten: Math.max(0, Number(kostenIn.value) || 0),
+        dividendDeel: Number(dividendIn.value) / 100,
+      });
+      [winstIn, salarisIn, dividendIn].forEach(vul);
+      zet('winst', euro(Number(winstIn.value)));
+      zet('salaris', euro(Number(salarisIn.value)));
+      zet('dividendpct', taal === 'tr' ? `%${dividendIn.value}` : `${dividendIn.value}%`);
+      zet('nettoE', euro(u.eenmanszaak.netto));
+      zet('nettoE2', euro(u.eenmanszaak.netto));
+      zet('nettoB', euro(u.bv.nettoPrive));
+      zet('nettoB2', euro(u.bv.nettoPrive));
+      zet('inBv', euro(u.bv.inBv));
+      zet('inBv2', euro(u.bv.inBv));
+      zet('ibE', euro(u.eenmanszaak.inkomstenbelasting));
+      zet('zvwE', euro(u.eenmanszaak.zvw));
+      zet('ibB', euro(u.bv.inkomstenbelasting));
+      zet('zvwB', euro(u.bv.zvw));
+      zet('vpb', euro(u.bv.vpb));
+      zet('box2', euro(u.bv.box2));
+      zet('verschil', euro(Math.abs(u.verschil)));
+      const deel = Number(dividendIn.value);
+      let tekst =
+        Math.abs(u.verschil) < 1
+          ? W.geen
+          : u.verschil > 0
+            ? W.bv
+            : W.ez;
+      if (deel < 100 && u.bv.inBv > 0) tekst += W.blijft(euro(u.bv.inBv));
+      zet('verschiltekst', tekst);
+      const top = Math.max(u.eenmanszaak.netto, u.bv.nettoPrive, 1);
+      q<HTMLElement>('[data-balk="E"]').style.width = `${(u.eenmanszaak.netto / top) * 100}%`;
+      q<HTMLElement>('[data-balk="B"]').style.width = `${(u.bv.nettoPrive / top) * 100}%`;
+      const hint = q<HTMLElement>('[data-uit="loonhint"]');
+      hint.hidden = !u.onderGebruikelijkLoon;
+      hint.textContent = W.hint(euro(p.gebruikelijkLoon));
+      zet('jaarlabel', p.voorlopig ? `${jaar} (${W.voorlopig})` : String(jaar));
+      q<HTMLElement>('[data-uit="cijfers"]').innerHTML = cijfers(jaar, taal);
+      q<HTMLElement>('[data-uit="voorlopig"]').hidden = !p.voorlopig;
+    }
+
+    salarisIn.addEventListener('input', () => (salarisAangepast = true));
+    [winstIn, salarisIn, kostenIn, dividendIn, ...jaren].forEach((i) => i.addEventListener('input', update));
+    update();
+  });
+</script>

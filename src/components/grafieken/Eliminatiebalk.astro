@@ -1,0 +1,84 @@
+---
+import { euro, type Taal } from '../../lib/rekenhulpen/taal';
+/** Twee balken: omzet vóór eliminaties (opgebouwd uit segmenten) en geconsolideerde omzet. */
+export interface Deel {
+  label: string;
+  bedrag: number;
+  /** Wordt bij consolidatie geëlimineerd. */
+  intern?: boolean;
+}
+interface Props {
+  titel: string;
+  ondertitel?: string;
+  delen: Deel[];
+  voorLabel?: string;
+  naLabel?: string;
+  voetnoot?: string;
+  taal?: Taal;
+}
+const T = {
+  nl: { voor: 'Omzet vóór eliminaties', na: 'Geconsolideerde omzet', weg: 'geëlimineerd' },
+  en: { voor: 'Turnover before eliminations', na: 'Consolidated turnover', weg: 'eliminated' },
+  tr: { voor: 'Eliminasyon öncesi ciro', na: 'Konsolide ciro', weg: 'elimine edildi' },
+};
+const { titel, ondertitel, delen, taal = 'nl', voorLabel = T[taal].voor, naLabel = T[taal].na, voetnoot } = Astro.props;
+const totaal = delen.reduce((s, d) => s + d.bedrag, 0) || 1;
+const extern = delen.filter((d) => !d.intern).reduce((s, d) => s + d.bedrag, 0);
+const euro0 = (n: number) => euro(taal, n);
+const beschrijving = `${voorLabel} ${euro0(totaal)}: ${delen.map((d) => `${d.label} ${euro0(d.bedrag)}`).join(', ')}. ${naLabel} ${euro0(extern)}.`;
+---
+
+<figure class="elim" role="group" aria-label={beschrijving}>
+  <p class="elim__titel">{titel}</p>
+  {ondertitel && <p class="elim__onder">{ondertitel}</p>}
+  <div class="elim__kop"><span>{voorLabel}</span><strong>{euro0(totaal)}</strong></div>
+  <div class="elim__balk" aria-hidden="true">
+    {delen.map((d, i) => <span class={`el-${i}`} style={`width:${(d.bedrag / totaal) * 100}%`} />)}
+  </div>
+  <ul class="elim__legenda">
+    {
+      delen.map((d, i) => (
+        <li>
+          <i class={`el-${i}`} aria-hidden="true" />
+          <span>{d.label}{d.intern && <em> ({T[taal].weg})</em>}</span>
+          <b>{euro0(d.bedrag)}</b>
+        </li>
+      ))
+    }
+  </ul>
+  <div class="elim__kop elim__kop--na"><span>{naLabel}</span><strong>{euro0(extern)}</strong></div>
+  <div class="elim__balk elim__balk--na" aria-hidden="true">
+    <span class="el-0" style={`width:${(extern / totaal) * 100}%`} />
+  </div>
+  {voetnoot && <figcaption class="elim__voet">{voetnoot}</figcaption>}
+</figure>
+
+<style>
+  .elim {
+    margin: 36px 0;
+    padding: clamp(20px, 3.5vw, 34px);
+    background: var(--wit);
+    border: 1px solid var(--rand);
+    border-radius: 18px;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  .elim p { margin: 0; }
+  .elim__titel { font-family: var(--font-kop); font-weight: 600; font-size: clamp(1.4rem, 3vw, 1.8rem); color: var(--petrol-dark); line-height: 1.15; }
+  .elim__onder { margin-top: 6px !important; color: var(--tekst-3); font-size: 0.95rem; }
+  .elim__kop { display: flex; justify-content: space-between; gap: 12px; margin-top: 22px; font-size: 0.95rem; }
+  .elim__kop strong { font-size: 1.05rem; color: var(--tekst); }
+  .elim__kop--na { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--rand); }
+  .elim__balk { display: flex; height: 26px; margin-top: 10px; border-radius: 8px; overflow: hidden; background: var(--mint); }
+  .elim__balk span { height: 100%; }
+  .el-0 { background: var(--petrol); }
+  .el-1 { background: var(--zeegroen); }
+  .el-2 { background: var(--zeegroen-licht); }
+  .el-3 { background: #b9dcd8; }
+  .elim__legenda { list-style: none; margin: 14px 0 0 !important; padding: 0 !important; display: grid; gap: 8px; }
+  .elim__legenda li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; margin: 0 !important; padding: 0 !important; font-size: 0.95rem; }
+  .elim__legenda li::before { display: none; }
+  .elim__legenda i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  .elim__legenda em { color: var(--tekst-3); font-style: normal; font-size: 0.85em; }
+  .elim__legenda b { font-weight: 600; }
+  .elim__voet { margin-top: 16px; font-size: 0.88rem; color: var(--tekst-3); line-height: 1.55; }
+</style>

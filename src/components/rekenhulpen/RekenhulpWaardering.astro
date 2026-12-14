@@ -1,0 +1,100 @@
+---
+/** Tool "Berekening waarde onderneming op basis van winst (EBITDA-multiple)". Berekening in de browser; drietalig. */
+import '../../styles/rekenhulp.css';
+import { ALGEMENE_GRONDSLAGEN } from '../../lib/rekenhulpen/register';
+import type { Taal } from '../../lib/rekenhulpen/taal';
+interface Props { taal?: Taal }
+const { taal = 'nl' } = Astro.props;
+const uid = `wrd-${Math.random().toString(36).slice(2, 8)}`;
+const T = {
+  nl: {
+    soort: 'Rekenhulp', titel: 'Berekening waarde onderneming op basis van winst', intro: 'Bereken een indicatieve bandbreedte voor de ondernemingswaarde en de aandelenwaarde met de multiplemethode: genormaliseerde EBITDA maal een multiple, min de netto schuld.',
+    ebitda: 'EBITDA (resultaat vóór rente, belastingen en afschrijvingen)', norm: 'Normalisaties (eenmalige posten, marktconforme beloning DGA)', normHint: 'Positief bedrag verhoogt de EBITDA, negatief verlaagt hem. Bijvoorbeeld: een DGA-salaris van € 40.000 terwijl € 90.000 marktconform is, geeft − € 50.000.',
+    mLaag: 'Multiple laag', mHoog: 'Multiple hoog', mHint: 'Vul zelf een multiple in die past bij sector, omvang en risico; de tool geeft geen marktmultiples.',
+    schuld: 'Netto schuld (rentedragende schulden min overtollige liquide middelen)', wk: 'Correctie werkkapitaal (meer dan normaal = positief)',
+    genorm: 'Genormaliseerde EBITDA', kolScen: 'Scenario', kolM: 'Multiple', kolEV: 'Ondernemingswaarde', kolEq: 'Aandelenwaarde', laag: 'Laag', midden: 'Midden', hoog: 'Hoog',
+    disclaimer: 'Uitgangspunten: de genormaliseerde EBITDA is representatief voor de toekomst; de ondernemingswaarde is schuldenvrij en kasvrij met een normaal werkkapitaal. Niet meegenomen: kasstroomprognoses (DCF), groei, investeringsbehoefte, belastingen bij verkoop, earn-outs en andere transactievoorwaarden. Een waardering voor een transactie vraagt een volledige analyse. Er worden geen gegevens opgeslagen of verzonden.',
+  },
+  en: {
+    soort: 'Calculator', titel: 'Calculate business value based on earnings', intro: 'Calculate an indicative range for enterprise value and equity value with the multiple method: normalised EBITDA times a multiple, less net debt.',
+    ebitda: 'EBITDA (earnings before interest, taxes, depreciation and amortisation)', norm: 'Normalisations (one-off items, market-rate DGA remuneration)', normHint: 'A positive amount increases EBITDA, a negative one reduces it. Example: a DGA salary of € 40,000 where € 90,000 is market rate gives − € 50,000.',
+    mLaag: 'Multiple low', mHoog: 'Multiple high', mHint: 'Enter a multiple that fits the sector, size and risk; the tool does not provide market multiples.',
+    schuld: 'Net debt (interest-bearing debt less surplus cash)', wk: 'Working capital adjustment (above normal = positive)',
+    genorm: 'Normalised EBITDA', kolScen: 'Scenario', kolM: 'Multiple', kolEV: 'Enterprise value', kolEq: 'Equity value', laag: 'Low', midden: 'Mid', hoog: 'High',
+    disclaimer: 'Assumptions: normalised EBITDA is representative of the future; enterprise value is cash-free and debt-free with normal working capital. Not included: cash flow forecasts (DCF), growth, investment needs, taxes on sale, earn-outs and other transaction terms. A valuation for a transaction requires a full analysis. No data is stored or sent.',
+  },
+  tr: {
+    soort: 'Hesaplama', titel: 'Kâra dayalı işletme değeri hesaplama', intro: 'Çarpan yöntemiyle işletme değeri ve hisse değeri için gösterge niteliğinde bir aralık hesaplayın: normalleştirilmiş FAVÖK çarpı bir çarpan, eksi net borç.',
+    ebitda: 'FAVÖK (faiz, vergi ve amortisman öncesi kâr)', norm: 'Normalleştirmeler (tek seferlik kalemler, piyasa koşullarında DGA ücreti)', normHint: 'Pozitif tutar FAVÖK’ü artırır, negatif tutar azaltır. Örnek: piyasa ücreti 90.000 € iken 40.000 € DGA maaşı − 50.000 € verir.',
+    mLaag: 'Düşük çarpan', mHoog: 'Yüksek çarpan', mHint: 'Sektöre, büyüklüğe ve riske uygun bir çarpan girin; araç piyasa çarpanı vermez.',
+    schuld: 'Net borç (faizli borçlar eksi fazla nakit)', wk: 'İşletme sermayesi düzeltmesi (normalin üzerinde = pozitif)',
+    genorm: 'Normalleştirilmiş FAVÖK', kolScen: 'Senaryo', kolM: 'Çarpan', kolEV: 'İşletme değeri', kolEq: 'Hisse değeri', laag: 'Düşük', midden: 'Orta', hoog: 'Yüksek',
+    disclaimer: 'Varsayımlar: normalleştirilmiş FAVÖK geleceği temsil eder; işletme değeri normal işletme sermayesiyle nakitsiz ve borçsuzdur. Dikkate alınmayanlar: nakit akışı tahminleri (DCF), büyüme, yatırım ihtiyacı, satışta vergiler, earn-out ve diğer işlem koşulları. Bir işlem için değerleme tam bir analiz gerektirir. Hiçbir veri saklanmaz veya gönderilmez.',
+  },
+}[taal];
+---
+
+<section class="rekenhulp" data-rekenhulp="waardering" data-taal={taal} data-t={JSON.stringify([T.laag, T.midden, T.hoog])} aria-labelledby={`${uid}-titel`}>
+  <div class="rekenhulp__kop">
+    <p class="rekenhulp__soort">{T.soort}</p>
+    <h3 id={`${uid}-titel`} class="rekenhulp__titel">{T.titel}</h3>
+    <p class="rh-inleiding">{T.intro}</p>
+  </div>
+
+  <div class="rekenhulp__invoer">
+    <div class="rh-veld rh-veld--klein"><label for={`${uid}-e`}>{T.ebitda}</label><input type="number" id={`${uid}-e`} data-in="ebitda" step="5000" value="400000" inputmode="numeric" /></div>
+    <div class="rh-veld rh-veld--klein"><label for={`${uid}-n`}>{T.norm}</label><input type="number" id={`${uid}-n`} data-in="norm" step="5000" value="0" inputmode="numeric" /><p class="rh-veld__hint">{T.normHint}</p></div>
+    <div class="rh-raster">
+      <div class="rh-veld rh-veld--klein"><label for={`${uid}-ml`}>{T.mLaag}</label><input type="number" id={`${uid}-ml`} data-in="ml" min="0" step="0.25" value="4" inputmode="decimal" /></div>
+      <div class="rh-veld rh-veld--klein"><label for={`${uid}-mh`}>{T.mHoog}</label><input type="number" id={`${uid}-mh`} data-in="mh" min="0" step="0.25" value="6" inputmode="decimal" /></div>
+    </div>
+    <p class="rh-veld__hint">{T.mHint}</p>
+    <div class="rh-raster">
+      <div class="rh-veld rh-veld--klein"><label for={`${uid}-s`}>{T.schuld}</label><input type="number" id={`${uid}-s`} data-in="schuld" step="5000" value="300000" inputmode="numeric" /></div>
+      <div class="rh-veld rh-veld--klein"><label for={`${uid}-w`}>{T.wk}</label><input type="number" id={`${uid}-w`} data-in="wk" step="5000" value="0" inputmode="numeric" /></div>
+    </div>
+  </div>
+
+  <div class="rekenhulp__uitkomst" aria-live="polite">
+    <p class="rh-kern__label">{T.genorm}</p>
+    <p class="rh-kern__bedrag" data-uit="genorm"></p>
+    <table class="rh-tabel">
+      <thead><tr><th scope="col">{T.kolScen}</th><th scope="col">{T.kolM}</th><th scope="col">{T.kolEV}</th><th scope="col">{T.kolEq}</th></tr></thead>
+      <tbody data-rijen></tbody>
+    </table>
+  </div>
+
+  <p class="rekenhulp__disclaimer">{ALGEMENE_GRONDSLAGEN[taal]} {T.disclaimer}</p>
+</section>
+
+<style>
+  .rekenhulp [data-rijen] tr:nth-child(2) td, .rekenhulp [data-rijen] tr:nth-child(2) th { font-weight: 700; color: var(--petrol-dark); }
+</style>
+
+<script>
+  import { waardering } from '../../lib/rekenhulpen/structuren';
+  import { euro, getal, type Taal } from '../../lib/rekenhulpen/taal';
+
+  document.querySelectorAll<HTMLElement>('[data-rekenhulp="waardering"]').forEach((el) => {
+    const taal = (el.dataset.taal ?? 'nl') as Taal;
+    const namen: string[] = JSON.parse(el.dataset.t ?? '[]');
+    const num = (k: string) => Number(el.querySelector<HTMLInputElement>(`[data-in="${k}"]`)!.value) || 0;
+    function update() {
+      const u = waardering({ ebitda: num('ebitda'), normalisaties: num('norm'), multipleLaag: Math.max(0, num('ml')), multipleHoog: Math.max(0, num('mh')), nettoSchuld: num('schuld'), werkkapitaal: num('wk') });
+      el.querySelector<HTMLElement>('[data-uit="genorm"]')!.textContent = euro(taal, u.genormaliseerd, 0);
+      const tbody = el.querySelector<HTMLElement>('[data-rijen]')!;
+      tbody.replaceChildren();
+      u.scenarios.forEach((s, i) => {
+        const tr = document.createElement('tr');
+        const th = document.createElement('th');
+        th.scope = 'row';
+        th.textContent = namen[i];
+        const td = (v: string) => Object.assign(document.createElement('td'), { textContent: v });
+        tr.append(th, td(`${getal(taal, s.multiple, 2)}×`), td(euro(taal, s.ondernemingswaarde, 0)), td(euro(taal, s.aandelenwaarde, 0)));
+        tbody.append(tr);
+      });
+    }
+    el.querySelectorAll('input').forEach((i) => i.addEventListener('input', update));
+    update();
+  });
+</script>

@@ -1,0 +1,90 @@
+---
+import { t, articlePath, formatDate, type Lang } from '../i18n';
+import type { Article } from '../lib/articles';
+
+interface Props {
+  article: Article;
+  /** Taal van de pagina waarop de kaart staat. */
+  lang: Lang;
+  headingLevel?: 'h2' | 'h3';
+}
+const { article, lang, headingLevel = 'h3' } = Astro.props;
+const c = t(lang);
+const Heading = headingLevel;
+const otherLang = article.lang !== lang;
+---
+
+<a class="artikel" href={articlePath(lang, article.slug)} data-onderwerp={article.category} hreflang={otherLang ? t(article.lang).locale : undefined}>
+  <span class="artikel__hoek" aria-hidden="true"></span>
+  <p class="artikel__meta">
+    <time datetime={article.date.toISOString().slice(0, 10)}>{formatDate(lang, article.date)}</time>
+    <span aria-hidden="true"> · </span>{article.categoryLabel ?? c.knowledge.categories[article.category]}
+    {otherLang && <span class="artikel__taal" lang={article.lang}>{article.lang.toUpperCase()}</span>}
+  </p>
+  <Heading class="artikel__titel" lang={otherLang ? article.lang : undefined}>{article.title}</Heading>
+  <p class="artikel__tekst" lang={otherLang ? article.lang : undefined}>{article.description}</p>
+</a>
+
+<style>
+  .artikel {
+    position: relative;
+    display: block;
+    background: var(--achtergrond);
+    padding: 32px;
+    text-decoration: none;
+    color: var(--tekst);
+    clip-path: polygon(0 0, calc(100% - var(--hoek)) 0, 100% var(--hoek), 100% 100%, 0 100%);
+    transition: background-color 0.15s;
+    height: 100%;
+  }
+  :global(.op-wit) .artikel {
+    background: var(--achtergrond);
+  }
+  :global(.op-grijs) .artikel {
+    background: var(--wit);
+  }
+  .artikel:hover {
+    background: var(--mint);
+    color: var(--tekst);
+  }
+  .artikel__hoek {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: var(--hoek);
+    height: var(--hoek);
+    background: var(--zeegroen);
+    clip-path: polygon(0 0, 0 100%, 100% 100%);
+  }
+  .artikel__meta {
+    margin: 0 0 14px;
+    font-size: 13px;
+    color: var(--tekst-3);
+  }
+  .artikel__taal {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 0 6px;
+    border: 1px solid var(--rand-2);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--petrol);
+  }
+  .artikel__titel {
+    margin: 0 0 12px;
+    font-size: 21px;
+    line-height: 1.35;
+    color: var(--petrol);
+  }
+  .artikel__tekst {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--tekst-2);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+</style>

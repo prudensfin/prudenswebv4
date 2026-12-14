@@ -1,0 +1,123 @@
+---
+import '../styles/global.css';
+import { StoryblokPreview } from '@storyblok/astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { t, LANGS, type Lang } from '../i18n';
+import { storyblokPreview } from '../lib/storyblok';
+import { company, images } from '../config/site';
+
+interface Props {
+  lang: Lang;
+  title?: string;
+  description?: string;
+  /** Paden van dezelfde pagina in andere talen (voor hreflang en de taalkeuze). */
+  alternates: Partial<Record<Lang, string>>;
+  /** Paden voor de taalkeuze als die afwijken van alternates (bijv. nog niet vertaalde artikelen). */
+  switcher?: Partial<Record<Lang, string>>;
+  ogType?: 'website' | 'article';
+  noindex?: boolean;
+  /** Afbeelding voor Open Graph (absolute URL). */
+  ogImage?: string;
+  /** Alleen bij artikelen: ISO-datums voor article:published_time / modified_time. */
+  published?: string;
+  modified?: string;
+}
+
+const { lang, title, description, alternates, switcher, ogType = 'website', noindex: noindexProp = false, ogImage, published, modified } = Astro.props;
+// De Storyblok-preview mag nooit in zoekmachines terechtkomen.
+const noindex = noindexProp || storyblokPreview;
+const ogImg = ogImage ?? `${images.hero.src}?w=1200&h=630&fit=crop&auto=format&q=80`;
+const c = t(lang);
+const fullTitle = title ? `${title} | ${c.meta.siteName}` : `${c.meta.siteName} | ${c.home.title}`;
+const desc = description ?? c.meta.description;
+const site = Astro.site!;
+const canonical = new URL(alternates[lang] ?? Astro.url.pathname, site).href;
+const hreflangs = LANGS.filter((l) => alternates[l]).map((l) => ({
+  hreflang: t(l).locale,
+  href: new URL(alternates[l]!, site).href,
+}));
+const xDefault = alternates.nl ? new URL(alternates.nl, site).href : undefined;
+const orgLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: company.legalName,
+  alternateName: company.brand,
+  url: company.domain,
+  logo: `${company.domain}/brand/prudens-logo.svg`,
+  email: company.email,
+  identifier: { '@type': 'PropertyValue', propertyID: 'KvK', value: company.kvk },
+  telephone: company.phoneHref,
+  address: {
+    '@type': 'PostalAddress',
+    streetAddress: company.address[0],
+    postalCode: company.address[1].slice(0, 7),
+    addressLocality: company.address[1].slice(8),
+    addressCountry: 'NL',
+  },
+};
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={desc} />
+    <link rel="canonical" href={canonical} />
+    {hreflangs.map((h) => <link rel="alternate" hreflang={h.hreflang} href={h.href} />)}
+    {xDefault && <link rel="alternate" hreflang="x-default" href={xDefault} />}
+    {
+      noindex ? (
+        <meta name="robots" content="noindex, nofollow" />
+      ) : (
+        <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+      )
+    }
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#0D5C5D" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content="Prudens" />
+    <meta property="og:title" content={title ?? c.meta.siteName} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={c.locale.replace('-', '_')} />
+    <meta property="og:image" content={ogImg} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    {published && <meta property="article:published_time" content={published} />}
+    {modified && <meta property="article:modified_time" content={modified} />}
+    {published && <meta property="article:author" content={company.legalName} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <link rel="alternate" type="application/rss+xml" title={`${c.meta.siteName} – ${c.knowledge.title}`} href={lang === 'nl' ? '/kennisbank/rss.xml' : `/${lang}/${c.segments.knowledge}/rss.xml`} />
+    <slot name="head" />
+    <script type="application/ld+json" set:html={JSON.stringify(orgLd)} />
+  </head>
+  <body>
+    <a class="overslaan" href="#inhoud">{c.nav.skip}</a>
+    <Header lang={lang} alternates={{ ...alternates, ...switcher }} />
+    <main id="inhoud">
+      <slot />
+    </main>
+    <Footer lang={lang} />
+    {storyblokPreview && <StoryblokPreview />}
+  </body>
+</html>
+
+<style>
+  .overslaan {
+    position: absolute;
+    left: 12px;
+    top: -60px;
+    z-index: 100;
+    background: var(--petrol);
+    color: var(--wit);
+    padding: 10px 16px;
+    font-weight: 700;
+  }
+  .overslaan:focus {
+    top: 12px;
+  }
+</style>

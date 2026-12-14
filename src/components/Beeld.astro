@@ -1,0 +1,120 @@
+---
+import { images } from '../config/site';
+import type { Lang } from '../i18n';
+
+interface Props {
+  name: keyof typeof images;
+  lang: Lang;
+  /** Beeldverhouding, bijvoorbeeld '4 / 3'. */
+  ratio?: string;
+  class?: string;
+  variant?: 'licht' | 'donker';
+  eager?: boolean;
+  /** `sizes`-attribuut voor responsieve beelden. */
+  sizes?: string;
+}
+const { name, lang, ratio = '4 / 3', class: cls, variant = 'licht', eager = false, sizes = '(max-width: 860px) 100vw, 400px' } = Astro.props;
+const img = images[name];
+
+const isUnsplash = !!img?.src && img.src.startsWith('https://images.unsplash.com/');
+const [rw, rh] = ratio.split('/').map((n) => Number(n.trim()));
+const unsplash = (w: number) =>
+  `${img!.src}?w=${w}&h=${Math.round((w * rh) / rw)}&fit=crop&crop=entropy&auto=format&q=72`;
+const widths = [480, 800, 1200, 1600];
+const src = isUnsplash ? unsplash(800) : img?.src;
+const srcset = isUnsplash ? widths.map((w) => `${unsplash(w)} ${w}w`).join(', ') : undefined;
+
+const creditLabel: Record<Lang, (n: string) => string> = {
+  nl: (n) => `Foto: ${n} / Unsplash`,
+  en: (n) => `Photo: ${n} / Unsplash`,
+  tr: (n) => `Fotoğraf: ${n} / Unsplash`,
+};
+const utm = '?utm_source=prudens&utm_medium=referral';
+---
+
+{
+  img?.src ? (
+    <figure class:list={['beeld', cls]} style={`aspect-ratio: ${ratio}`}>
+      <img
+        src={src}
+        srcset={srcset}
+        sizes={srcset ? sizes : undefined}
+        alt={img.alt[lang]}
+        width={rw * 100}
+        height={rh * 100}
+        loading={eager ? 'eager' : 'lazy'}
+        fetchpriority={eager ? 'high' : undefined}
+        decoding="async"
+      />
+      {img.credit && (
+        <figcaption class="beeld__bron">
+          <a href={`${img.credit.photo}${utm}`} rel="noopener" target="_blank">
+            {creditLabel[lang](img.credit.name)}
+          </a>
+        </figcaption>
+      )}
+    </figure>
+  ) : (
+    <div class:list={['beeld', 'beeld--leeg', `beeld--${variant}`, cls]} style={`aspect-ratio: ${ratio}`} aria-hidden="true">
+      <span class="beeld__hoek" />
+    </div>
+  )
+}
+
+<style>
+  .beeld {
+    width: 100%;
+    display: block;
+    margin: 0;
+    position: relative;
+    overflow: hidden;
+    background: var(--mint-2);
+  }
+  .beeld img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .beeld__bron {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    padding: 3px 8px;
+    font-size: 11px;
+    line-height: 1.4;
+    background: rgba(8, 62, 63, 0.72);
+  }
+  .beeld__bron a {
+    color: #e3f2f0;
+    text-decoration: none;
+  }
+  .beeld__bron a:hover {
+    color: #fff;
+    text-decoration: underline;
+  }
+  .beeld--leeg {
+    background: none;
+  }
+  /* Rustig vlak in huisstijl zolang er nog geen foto gekozen is */
+  .beeld--licht {
+    background:
+      linear-gradient(135deg, transparent 0 62%, rgba(13, 92, 93, 0.06) 62% 100%),
+      linear-gradient(160deg, #e3efed 0%, #cfe4e1 100%);
+  }
+  .beeld--donker {
+    background:
+      linear-gradient(135deg, transparent 0 58%, rgba(255, 255, 255, 0.04) 58% 100%),
+      linear-gradient(160deg, #0f6566 0%, #0a4b4c 100%);
+  }
+  .beeld__hoek {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 22%;
+    aspect-ratio: 1;
+    background: var(--zeegroen);
+    clip-path: polygon(0 0, 100% 100%, 0 100%);
+    opacity: 0.9;
+  }
+</style>

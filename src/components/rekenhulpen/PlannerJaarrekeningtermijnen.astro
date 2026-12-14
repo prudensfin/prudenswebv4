@@ -1,0 +1,167 @@
+---
+/** Planner "Termijnen voor opmaken en deponeren" (B.V.). Berekening in de browser. */
+import '../../styles/rekenhulp.css';
+import type { Taal } from '../../lib/rekenhulpen/taal';
+interface Props { taal?: Taal }
+const { taal = 'nl' } = Astro.props;
+const uid = `tj-${Math.random().toString(36).slice(2, 8)}`;
+const T = {
+  nl: {
+    soort: 'Planner', titel: 'Berekening termijnen jaarrekening: opmaken en deponeren', intro: 'Wettelijke uiterste data voor een B.V. Rond de werkzaamheden bij voorkeur ruim daarvoor af.',
+    einde: 'Laatste dag van het boekjaar', vast: 'Werkelijke datum van vaststelling, indien bekend', situatie: 'Situatie',
+    verlenging: 'De algemene vergadering heeft de opmaaktermijn verlengd (maximaal vijf maanden).',
+    dga: 'Alle aandeelhouders zijn tevens bestuurder of commissaris en ondertekenen de jaarrekening; de ondertekening geldt dan als vaststelling (tenzij de statuten dit uitsluiten).',
+    opmaak: 'Uiterste opmaakdatum', vaststelling: 'Uiterste vaststelling door de algemene vergadering', vaststellingU: 'Twee maanden na de opmaaktermijn.',
+    deponering: 'Uiterste deponering bij tijdige vaststelling', deponeringU: 'Binnen acht dagen na vaststelling.', werkelijk: 'Deponeren uiterlijk, op basis van uw vaststellingsdatum',
+    niet: 'Niet tijdig vastgesteld: deponeer de opgemaakte, nog niet vastgestelde jaarrekening uiterlijk', nietU: 'Met de vermelding dat zij nog niet is vastgesteld. Na vaststelling volgt alsnog deponering van de vastgestelde jaarrekening.',
+    absoluut: 'Absolute uiterste termijn', absoluutU: 'Twaalf maanden na afloop van het boekjaar; geldt voor elke situatie.',
+    disclaimer: 'Dit hulpmiddel geeft de reguliere wettelijke planning voor een B.V. Statutaire bepalingen, een afwijkend eerste boekjaar, vrijstellingen en bijzondere situaties moeten afzonderlijk worden beoordeeld. Een fiscaal uitstel voor de aangifte vennootschapsbelasting verlengt deze termijnen niet. Er worden geen gegevens opgeslagen of verzonden.',
+  },
+  en: {
+    soort: 'Planner', titel: 'Calculate annual accounts deadlines: preparation and filing', intro: 'Statutory deadlines for a B.V. Preferably complete the work well before them.',
+    einde: 'Last day of the financial year', vast: 'Actual date of adoption, if known', situatie: 'Situation',
+    verlenging: 'The general meeting has extended the preparation period (by up to five months).',
+    dga: 'All shareholders are also directors or supervisory board members and sign the annual accounts; signing then counts as adoption (unless the articles of association exclude this).',
+    opmaak: 'Latest preparation date', vaststelling: 'Latest adoption by the general meeting', vaststellingU: 'Two months after the preparation period.',
+    deponering: 'Latest filing if adopted on time', deponeringU: 'Within eight days of adoption.', werkelijk: 'File no later than, based on your adoption date',
+    niet: 'Not adopted on time: file the prepared, not yet adopted annual accounts no later than', nietU: 'Stating that they have not yet been adopted. After adoption, the adopted annual accounts must still be filed.',
+    absoluut: 'Absolute final deadline', absoluutU: 'Twelve months after the end of the financial year; applies in every situation.',
+    disclaimer: 'This tool gives the regular statutory timetable for a B.V. Provisions in the articles of association, a non-standard first financial year, exemptions and special situations must be assessed separately. A tax extension for the corporate income tax return does not extend these deadlines. No data is stored or sent.',
+  },
+  tr: {
+    soort: 'Planlayıcı', titel: 'Yıllık hesap süreleri hesaplama: hazırlama ve tevdi', intro: 'Bir B.V. için yasal son tarihler. Çalışmaları tercihen bu tarihlerden çok önce tamamlayın.',
+    einde: 'Hesap döneminin son günü', vast: 'Biliniyorsa fiili onay tarihi', situatie: 'Durum',
+    verlenging: 'Genel kurul hazırlama süresini uzattı (en fazla beş ay).',
+    dga: 'Tüm pay sahipleri aynı zamanda yönetici veya denetim kurulu üyesidir ve yıllık hesapları imzalar; bu durumda imza onay yerine geçer (esas sözleşme bunu hariç tutmadıkça).',
+    opmaak: 'Son hazırlama tarihi', vaststelling: 'Genel kurul tarafından son onay tarihi', vaststellingU: 'Hazırlama süresinden iki ay sonra.',
+    deponering: 'Zamanında onay halinde son tevdi tarihi', deponeringU: 'Onaydan itibaren sekiz gün içinde.', werkelijk: 'Onay tarihinize göre en geç tevdi tarihi',
+    niet: 'Zamanında onaylanmadı: hazırlanmış, henüz onaylanmamış yıllık hesapları en geç şu tarihte tevdi edin', nietU: 'Henüz onaylanmadığı belirtilerek. Onaydan sonra onaylanmış yıllık hesaplar ayrıca tevdi edilir.',
+    absoluut: 'Mutlak son süre', absoluutU: 'Hesap döneminin bitiminden on iki ay sonra; her durumda geçerlidir.',
+    disclaimer: 'Bu araç bir B.V. için olağan yasal planlamayı gösterir. Esas sözleşme hükümleri, farklı bir ilk hesap dönemi, muafiyetler ve özel durumlar ayrıca değerlendirilmelidir. Kurumlar vergisi beyannamesi için alınan vergisel erteleme bu süreleri uzatmaz. Hiçbir veri saklanmaz veya gönderilmez.',
+  },
+}[taal];
+---
+
+<section class="rekenhulp" data-rekenhulp="jaarrekeningtermijnen" data-taal={taal} aria-labelledby={`${uid}-titel`}>
+  <div class="rekenhulp__kop">
+    <p class="rekenhulp__soort">{T.soort}</p>
+    <h3 id={`${uid}-titel`} class="rekenhulp__titel">{T.titel}</h3>
+    <p class="rh-inleiding">{T.intro}</p>
+  </div>
+
+  <div class="rekenhulp__invoer">
+    <div class="rh-raster">
+      <div class="rh-veld rh-veld--klein">
+        <label for={`${uid}-einde`}>{T.einde}</label>
+        <input type="date" id={`${uid}-einde`} data-in="einde" value="2026-12-31" required />
+      </div>
+      <div class="rh-veld rh-veld--klein">
+        <label for={`${uid}-vast`}>{T.vast}</label>
+        <input type="date" id={`${uid}-vast`} data-in="vast" />
+      </div>
+    </div>
+    <fieldset class="rh-keuze">
+      <legend>{T.situatie}</legend>
+      <label><input type="checkbox" data-in="verlenging" /> {T.verlenging}</label>
+      <label><input type="checkbox" data-in="dga" /> {T.dga}</label>
+    </fieldset>
+  </div>
+
+  <div class="rekenhulp__uitkomst" aria-live="polite">
+    <ol class="rh-tijd">
+      <li><span class="rh-tijd__label">{T.opmaak}</span><strong data-uit="opmaak"></strong><span class="rh-tijd__uitleg" data-uit="opmaak-uitleg"></span></li>
+      <li data-rij="vaststelling"><span class="rh-tijd__label">{T.vaststelling}</span><strong data-uit="vaststelling"></strong><span class="rh-tijd__uitleg">{T.vaststellingU}</span></li>
+      <li class="rh-tijd__nadruk"><span class="rh-tijd__label">{T.deponering}</span><strong data-uit="deponering"></strong><span class="rh-tijd__uitleg">{T.deponeringU}</span></li>
+      <li data-rij="werkelijk" hidden><span class="rh-tijd__label">{T.werkelijk}</span><strong data-uit="werkelijk"></strong><span class="rh-tijd__uitleg" data-uit="werkelijk-uitleg"></span></li>
+      <li><span class="rh-tijd__label">{T.niet}</span><strong data-uit="niet"></strong><span class="rh-tijd__uitleg">{T.nietU}</span></li>
+      <li><span class="rh-tijd__label">{T.absoluut}</span><strong data-uit="absoluut"></strong><span class="rh-tijd__uitleg">{T.absoluutU}</span></li>
+    </ol>
+  </div>
+
+  <p class="rekenhulp__disclaimer">
+    {T.disclaimer}
+  </p>
+</section>
+
+<style>
+  .rekenhulp input[type='date'] { width: 100%; padding: 12px 16px; border: 1px solid var(--rand-2); border-radius: 12px; font: inherit; color: var(--tekst); background: var(--achtergrond); grid-column: 1 / -1; }
+  .rh-tijd { list-style: none; margin: 0 !important; padding: 0 0 0 26px; position: relative; display: grid; gap: 18px; }
+  .rh-tijd::before { content: ''; position: absolute; left: 7px; top: 8px; bottom: 8px; width: 2px; background: var(--zeegroen-licht, #cfe9e6); }
+  .rh-tijd li { position: relative; margin: 0 !important; display: grid; gap: 2px; }
+  .rh-tijd li::before { content: ''; position: absolute; left: -26px; top: 6px; width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 3px solid var(--zeegroen); }
+  .rh-tijd li[hidden] { display: none; }
+  .rh-tijd__label { font-size: 0.9rem; color: var(--tekst-3); }
+  .rh-tijd strong { font-size: 1.15rem; color: var(--petrol-dark); }
+  .rh-tijd__uitleg { font-size: 0.86rem; color: var(--tekst-3); }
+  .rh-tijd__nadruk::before { background: var(--petrol) !important; border-color: var(--petrol) !important; }
+  .rh-tijd__nadruk strong { font-family: var(--font-kop); font-size: clamp(1.8rem, 4vw, 2.4rem); font-weight: 600; line-height: 1.1; }
+  .rh-tijd__waarschuwing { color: #9b2c2c !important; }
+</style>
+
+<script>
+  import { termijnen } from '../../lib/rekenhulpen/jaarrekening';
+  import type { Taal } from '../../lib/rekenhulpen/taal';
+  const LOC = { nl: 'nl-NL', en: 'en-GB', tr: 'tr-TR' };
+  const TEKST = {
+    nl: {
+      verlengd: 'Vijf maanden na het boekjaar, verlengd met vijf maanden.', regulier: 'Vijf maanden na afloop van het boekjaar.',
+      teLaatDga: 'Deze datum ligt na de uiterste opmaakdatum. Controleer of verlenging is verleend; zo niet, dan gold de deponeringsplicht voor de niet-vastgestelde jaarrekening.',
+      teLaat: 'Deze datum ligt na de uiterste vaststellingsdatum. Controleer of de opgemaakte jaarrekening al als niet-vastgesteld is gedeponeerd.',
+      acht: 'Acht dagen na de opgegeven vaststelling (en nooit later dan de absolute termijn).',
+    },
+    en: {
+      verlengd: 'Five months after the financial year, extended by five months.', regulier: 'Five months after the end of the financial year.',
+      teLaatDga: 'This date is after the latest preparation date. Check whether an extension was granted; if not, the filing obligation for the non-adopted annual accounts applied.',
+      teLaat: 'This date is after the latest adoption date. Check whether the prepared annual accounts have already been filed as not adopted.',
+      acht: 'Eight days after the adoption date entered (and never later than the absolute deadline).',
+    },
+    tr: {
+      verlengd: 'Hesap döneminden beş ay sonra, beş ay uzatılmış.', regulier: 'Hesap döneminin bitiminden beş ay sonra.',
+      teLaatDga: 'Bu tarih son hazırlama tarihinden sonra. Uzatma verilip verilmediğini kontrol edin; verilmediyse onaylanmamış yıllık hesaplar için tevdi yükümlülüğü geçerliydi.',
+      teLaat: 'Bu tarih son onay tarihinden sonra. Hazırlanan yıllık hesapların onaylanmamış olarak tevdi edilip edilmediğini kontrol edin.',
+      acht: 'Girilen onay tarihinden sekiz gün sonra (ve hiçbir zaman mutlak süreden sonra değil).',
+    },
+  };
+  const lees = (v: string) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+    return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : undefined;
+  };
+
+  document.querySelectorAll<HTMLElement>('[data-rekenhulp="jaarrekeningtermijnen"]').forEach((el) => {
+    const taal = (el.dataset.taal ?? 'nl') as Taal;
+    const X = TEKST[taal];
+    const fmt = (d: Date) => d.toLocaleDateString(LOC[taal], { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const inp = (k: string) => el.querySelector<HTMLInputElement>(`[data-in="${k}"]`)!;
+    const uit = (k: string) => el.querySelector<HTMLElement>(`[data-uit="${k}"]`)!;
+    const rij = (k: string) => el.querySelector<HTMLElement>(`[data-rij="${k}"]`)!;
+
+    function update() {
+      const einde = lees(inp('einde').value);
+      if (!einde) return;
+      const verlenging = inp('verlenging').checked;
+      const dga = inp('dga').checked;
+      const vast = lees(inp('vast').value);
+      const t = termijnen({ eindeBoekjaar: einde, verlenging, ondertekeningIsVaststelling: dga, vaststelling: vast });
+      uit('opmaak').textContent = fmt(t.opmaak);
+      uit('opmaak-uitleg').textContent = verlenging ? X.verlengd : X.regulier;
+      rij('vaststelling').hidden = dga;
+      if (t.vaststellingUiterlijk) uit('vaststelling').textContent = fmt(t.vaststellingUiterlijk);
+      uit('deponering').textContent = fmt(t.deponering);
+      uit('niet').textContent = fmt(t.nietVastgesteld);
+      uit('absoluut').textContent = fmt(t.absoluut);
+      rij('werkelijk').hidden = !t.deponeringNaVaststelling;
+      if (t.deponeringNaVaststelling) {
+        uit('werkelijk').textContent = fmt(t.deponeringNaVaststelling);
+        const u = uit('werkelijk-uitleg');
+        u.classList.toggle('rh-tijd__waarschuwing', !!t.vaststellingTeLaat);
+        u.textContent = t.vaststellingTeLaat
+          ? dga
+            ? X.teLaatDga
+            : X.teLaat
+          : X.acht;
+      }
+    }
+    el.querySelectorAll('input').forEach((i) => i.addEventListener('input', update));
+    update();
+  });
+</script>

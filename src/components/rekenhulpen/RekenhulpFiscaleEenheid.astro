@@ -1,0 +1,161 @@
+---
+/** Rekenhulp "Vergelijking fiscale eenheid vennootschapsbelasting". Berekening in de browser. */
+import '../../styles/rekenhulp.css';
+import { ALGEMENE_GRONDSLAGEN } from '../../lib/rekenhulpen/register';
+import type { Taal } from '../../lib/rekenhulpen/taal';
+interface Props { taal?: Taal }
+const { taal = 'nl' } = Astro.props;
+const uid = `fe-${Math.random().toString(36).slice(2, 8)}`;
+const T = {
+  nl: {
+    soort: 'Rekenhulp', titel: 'Berekening vennootschapsbelasting met en zonder fiscale eenheid', a: 'Fiscaal resultaat werkmaatschappij A', b: 'Fiscaal resultaat werkmaatschappij B', h: 'Fiscaal resultaat holding (€)',
+    zonder: 'Zonder fiscale eenheid', zonderSub: 'directe Vpb, ieder een eigen tariefschijf', met: 'Met fiscale eenheid', metSub: 'directe Vpb, één tariefschijf',
+    disclaimer: 'Vereenvoudigde vergelijking op basis van de Vpb-tarieven van 19% tot € 200.000 en 25,8% daarboven. Niet meegenomen: verliezen uit eerdere jaren, de beperking van verliesverrekening, bijzondere fiscale regels, hoofdelijke aansprakelijkheid en gevolgen bij beëindiging. Er worden geen gegevens opgeslagen of verzonden.',
+  },
+  en: {
+    soort: 'Calculator', titel: 'Calculate corporate income tax with and without a fiscal unity', a: 'Taxable result of operating company A', b: 'Taxable result of operating company B', h: 'Taxable result of the holding company (€)',
+    zonder: 'Without fiscal unity', zonderSub: 'direct corporate income tax, each with its own rate band', met: 'With fiscal unity', metSub: 'direct corporate income tax, one rate band',
+    disclaimer: 'Simplified comparison based on corporate income tax rates of 19% up to € 200,000 and 25.8% above that. Not included: losses from previous years, the restriction on loss relief, special tax rules, joint and several liability and consequences on termination. No data is stored or sent.',
+  },
+  tr: {
+    soort: 'Hesaplama', titel: 'Mali birlik olan ve olmayan durumda kurumlar vergisi hesaplama', a: 'İşletme şirketi A’nın mali sonucu', b: 'İşletme şirketi B’nin mali sonucu', h: 'Holdingin mali sonucu (€)',
+    zonder: 'Mali birlik olmadan', zonderSub: 'doğrudan kurumlar vergisi, her biri kendi oran dilimiyle', met: 'Mali birlik ile', metSub: 'doğrudan kurumlar vergisi, tek oran dilimi',
+    disclaimer: '200.000 €’ya kadar %19 ve üzeri için %25,8 kurumlar vergisi oranlarına dayalı basitleştirilmiş karşılaştırma. Dikkate alınmayanlar: önceki yılların zararları, zarar mahsubu sınırlaması, özel vergi kuralları, müteselsil sorumluluk ve sona ermenin sonuçları. Hiçbir veri saklanmaz veya gönderilmez.',
+  },
+}[taal];
+---
+
+<section class="rekenhulp" data-rekenhulp="fiscale-eenheid" data-taal={taal} aria-labelledby={`${uid}-titel`}>
+  <div class="rekenhulp__kop">
+    <p class="rekenhulp__soort">{T.soort}</p>
+    <h3 id={`${uid}-titel`} class="rekenhulp__titel">{T.titel}</h3>
+  </div>
+
+  <div class="rekenhulp__invoer">
+    <div class="rh-veld">
+      <label for={`${uid}-a`}>{T.a}</label>
+      <output for={`${uid}-a`} class="rh-veld__waarde" data-uit="a"></output>
+      <input type="range" id={`${uid}-a`} data-in="a" min="-500000" max="1000000" step="10000" value="200000" />
+    </div>
+    <div class="rh-veld">
+      <label for={`${uid}-b`}>{T.b}</label>
+      <output for={`${uid}-b`} class="rh-veld__waarde" data-uit="b"></output>
+      <input type="range" id={`${uid}-b`} data-in="b" min="-500000" max="1000000" step="10000" value="200000" />
+    </div>
+    <div class="rh-veld rh-veld--klein">
+      <label for={`${uid}-h`}>{T.h}</label>
+      <input type="number" id={`${uid}-h`} data-in="h" step="1000" value="0" inputmode="numeric" />
+    </div>
+  </div>
+
+  <div class="rekenhulp__uitkomst" aria-live="polite">
+    <div class="rh-vergelijk">
+      <div>
+        <p class="rh-kern__label">{T.zonder}</p>
+        <p class="rh-kern__bedrag" data-uit="zonder"></p>
+        <p class="rh-kern__label">{T.zonderSub}</p>
+      </div>
+      <div>
+        <p class="rh-kern__label">{T.met}</p>
+        <p class="rh-kern__bedrag rh-kern__bedrag--zacht" data-uit="met"></p>
+        <p class="rh-kern__label">{T.metSub}</p>
+      </div>
+    </div>
+    <div class="rh-balk2" aria-hidden="true">
+      <div>
+        <div class="rh-balk2__kop"><span>{T.zonder}</span><span data-uit="zonder2"></span></div>
+        <div class="rh-balk2__baan"><span class="rh-k-belasting" data-balk="zonder"></span></div>
+      </div>
+      <div>
+        <div class="rh-balk2__kop"><span>{T.met}</span><span data-uit="met2"></span></div>
+        <div class="rh-balk2__baan"><span class="rh-k-vennootschap" data-balk="met"></span></div>
+      </div>
+    </div>
+    <div class="rh-verschil">
+      <p class="rh-kern__label" data-uit="verschillabel"></p>
+      <p class="rh-verschil__bedrag" data-uit="verschil"></p>
+      <span class="rh-soort" data-uit="soort"></span>
+      <p class="rh-verschil__tekst" data-uit="tekst"></p>
+    </div>
+  </div>
+
+  <p class="rekenhulp__disclaimer">
+    {ALGEMENE_GRONDSLAGEN[taal]} {T.disclaimer}
+  </p>
+</section>
+
+<script>
+  import { fiscaleEenheid } from '../../lib/rekenhulpen/holding';
+  import { euro as euroT, type Taal } from '../../lib/rekenhulpen/taal';
+  const TEKST = {
+    nl: {
+      verschil: 'Verschil in directe vennootschapsbelasting', geen: 'In deze situatie leidt een fiscale eenheid niet tot een verschil in directe vennootschapsbelasting.',
+      minder: 'Minder directe vennootschapsbelasting met fiscale eenheid', deels: 'Deels belastinguitstel',
+      verlies: (b: string) => `Zonder fiscale eenheid blijft het verlies van ${b} beschikbaar voor verrekening in andere jaren. Het voordeel bestaat dan geheel of gedeeltelijk uit een verschil in het moment waarop het verlies wordt benut.`,
+      direct: 'Verschil in directe heffing', meer: 'Meer directe vennootschapsbelasting met fiscale eenheid', jaarlijks: 'Jaarlijks verschil',
+      schijf: 'Binnen een fiscale eenheid geldt de lage tariefschijf één keer over het gezamenlijke resultaat. Zelfstandig belastingplichtige vennootschappen hebben ieder een eigen lage schijf.',
+    },
+    en: {
+      verschil: 'Difference in direct corporate income tax', geen: 'In this situation a fiscal unity does not lead to a difference in direct corporate income tax.',
+      minder: 'Less direct corporate income tax with a fiscal unity', deels: 'Partly tax deferral',
+      verlies: (b: string) => `Without a fiscal unity, the loss of ${b} remains available for set-off in other years. The benefit then consists wholly or partly of a difference in when the loss is used.`,
+      direct: 'Difference in direct taxation', meer: 'More direct corporate income tax with a fiscal unity', jaarlijks: 'Annual difference',
+      schijf: 'Within a fiscal unity, the low rate band applies once to the combined result. Separately taxed companies each have their own low band.',
+    },
+    tr: {
+      verschil: 'Doğrudan kurumlar vergisindeki fark', geen: 'Bu durumda mali birlik, doğrudan kurumlar vergisinde bir farka yol açmaz.',
+      minder: 'Mali birlik ile daha az doğrudan kurumlar vergisi', deels: 'Kısmen vergi ertelemesi',
+      verlies: (b: string) => `Mali birlik olmadan ${b} tutarındaki zarar diğer yıllarda mahsup edilebilir. Bu durumda avantaj tamamen veya kısmen zararın kullanıldığı zamandaki farktan oluşur.`,
+      direct: 'Doğrudan vergideki fark', meer: 'Mali birlik ile daha fazla doğrudan kurumlar vergisi', jaarlijks: 'Yıllık fark',
+      schijf: 'Mali birlik içinde düşük oran dilimi birleşik sonuca bir kez uygulanır. Ayrı vergi mükellefi şirketlerin her birinin kendi düşük dilimi vardır.',
+    },
+  };
+  document.querySelectorAll<HTMLElement>('[data-rekenhulp="fiscale-eenheid"]').forEach((el) => {
+    const taal = (el.dataset.taal ?? 'nl') as Taal;
+    const X = TEKST[taal];
+    const euro = (n: number) => euroT(taal, n, 0);
+    const inp = (k: string) => el.querySelector<HTMLInputElement>(`[data-in="${k}"]`)!;
+    const zet = (k: string, v: string) => el.querySelectorAll<HTMLElement>(`[data-uit="${k}"]`).forEach((n) => (n.textContent = v));
+    function update() {
+      [inp('a'), inp('b')].forEach((i) => i.style.setProperty('--vul', `${((+i.value - +i.min) / (+i.max - +i.min)) * 100}%`));
+      const a = +inp('a').value, b = +inp('b').value;
+      const h = Number(String(inp('h').value).replace(',', '.')) || 0;
+      const u = fiscaleEenheid([h, a, b]);
+      zet('a', euro(a));
+      zet('b', euro(b));
+      zet('zonder', euro(u.zonder));
+      zet('zonder2', euro(u.zonder));
+      zet('met', euro(u.met));
+      zet('met2', euro(u.met));
+      const max = Math.max(u.zonder, u.met) || 1;
+      el.querySelector<HTMLElement>('[data-balk="zonder"]')!.style.width = `${(u.zonder / max) * 100}%`;
+      el.querySelector<HTMLElement>('[data-balk="met"]')!.style.width = `${(u.met / max) * 100}%`;
+      const soort = el.querySelector<HTMLElement>('[data-uit="soort"]')!;
+      zet('verschil', euro(Math.abs(u.voordeel)));
+      if (Math.round(u.voordeel) === 0) {
+        zet('verschillabel', X.verschil);
+        soort.textContent = '';
+        soort.className = 'rh-soort';
+        zet('tekst', X.geen);
+      } else if (u.voordeel > 0) {
+        zet('verschillabel', X.minder);
+        if (u.doorgeschovenVerlies > 0) {
+          soort.textContent = X.deels;
+          soort.className = 'rh-soort rh-soort--uitstel';
+          zet('tekst', X.verlies(euro(u.doorgeschovenVerlies)));
+        } else {
+          soort.textContent = X.direct;
+          soort.className = 'rh-soort rh-soort--belasting';
+          zet('tekst', '');
+        }
+      } else {
+        zet('verschillabel', X.meer);
+        soort.textContent = X.jaarlijks;
+        soort.className = 'rh-soort rh-soort--belasting';
+        zet('tekst', X.schijf);
+      }
+    }
+    el.querySelectorAll('input').forEach((i) => i.addEventListener('input', update));
+    update();
+  });
+</script>

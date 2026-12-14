@@ -1,0 +1,44 @@
+---
+import { t, pathFor, type Lang } from '../i18n';
+interface Props {
+  lang: Lang;
+  /** Vervangt de standaardkop, bijvoorbeeld een slotzin per dienst. */
+  title?: string;
+}
+const { lang, title } = Astro.props;
+const c = t(lang);
+---
+
+<section class="petrol contactband" aria-labelledby="contactband-titel">
+  <div class="container contactband__binnen">
+    <div class="contactband__tekst">
+      <p class="bovenregel">{c.home.contactEyebrow}</p>
+      <h2 id="contactband-titel" class="kop-l">{title ?? c.home.contactTitle}</h2>
+      <p class="inleiding">{c.home.contactLead}</p>
+    </div>
+    <a href={pathFor(lang, { type: 'contact' })} class="knop knop--wit">{c.cta.contact}</a>
+  </div>
+</section>
+
+<style>
+  .contactband__binnen {
+    padding-block: clamp(64px, 8vw, 88px);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 40px 48px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .contactband__tekst {
+    flex: 999 1 520px;
+    min-width: 0;
+  }
+  .contactband .bovenregel {
+    margin-bottom: 12px;
+  }
+  .contactband h2 {
+    font-weight: 500;
+    margin-bottom: 16px;
+    line-height: 1.15;
+  }
+</style>

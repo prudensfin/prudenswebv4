@@ -1,0 +1,149 @@
+---
+/**
+ * Samenwerking met zusteronderneming Dutch Expert Payroll.
+ * Twee aparte bedrijven: de tekst maakt dat expliciet.
+ */
+import { t, pathFor, type Lang } from '../i18n';
+import { partner } from '../config/site';
+
+interface Props {
+  lang: Lang;
+  /** Toon een link naar de pagina Internationaal ondernemen (bijvoorbeeld op de homepage). */
+  showServiceLink?: boolean;
+}
+const { lang, showServiceLink = false } = Astro.props;
+const c = t(lang);
+const p = c.partner;
+---
+
+<section class="partner" id="dutch-expert-payroll" aria-labelledby="partner-titel">
+  <div class="container partner__binnen">
+    <div class="partner__tekst">
+      <p class="partner__label">{p.eyebrow}</p>
+      <h2 id="partner-titel" class="partner__titel">{p.title}</h2>
+      {p.text.split(/\n\s*\n/).map((alinea) => <p class="partner__lead">{alinea}</p>)}
+    </div>
+    <div class="partner__kader">
+      <p class="partner__naam">{p.boxTitle || partner.name}</p>
+      <ul>
+        {p.points.map((x) => <li>{x}</li>)}
+      </ul>
+      <p class="partner__apart">{p.separate}</p>
+      <p class="partner__links">
+        {
+          partner.url ? (
+            <a class="partner__link" href={partner.url} rel="noopener">{p.linkLabel}</a>
+          ) : (
+            <span class="partner__volgt">{p.pending}</span>
+          )
+        }
+        {showServiceLink && (
+          <a class="partner__link" href={pathFor(lang, { type: 'service', id: 'internationaal' })}>{p.homeLink}</a>
+        )}
+      </p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .partner {
+    background: var(--petrol);
+    color: #fff;
+    scroll-margin-top: 120px;
+  }
+  .partner__binnen {
+    padding-block: clamp(64px, 8vw, 104px);
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: 48px 72px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .partner__binnen {
+      grid-template-columns: 1fr;
+    }
+  }
+  .partner__label {
+    margin: 0 0 16px;
+    font-size: 13px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--zeegroen);
+  }
+  .partner__titel {
+    margin: 0 0 24px;
+    font-family: var(--font-kop);
+    font-weight: 500;
+    font-size: clamp(32px, 4vw, 48px);
+    line-height: 1.1;
+    color: #fff;
+  }
+  .partner__lead {
+    margin: 0;
+  }
+  .partner__lead + .partner__lead {
+    margin-top: 16px;
+  }
+  .partner__lead {
+    font-size: 18px;
+    line-height: 1.7;
+    color: rgba(255, 255, 255, 0.86);
+  }
+  .partner__kader {
+    border-top: 3px solid var(--zeegroen);
+    background: rgba(255, 255, 255, 0.06);
+    padding: 32px;
+  }
+  .partner__naam {
+    margin: 0 0 16px;
+    font-family: var(--font-kop);
+    font-size: 26px;
+    color: #fff;
+  }
+  .partner__kader ul {
+    margin: 0 0 20px;
+    padding-left: 20px;
+    color: rgba(255, 255, 255, 0.9);
+    line-height: 1.6;
+  }
+  .partner__kader li + li {
+    margin-top: 6px;
+  }
+  .partner__apart {
+    margin: 0 0 20px;
+    font-size: 15px;
+    color: rgba(255, 255, 255, 0.72);
+  }
+  .partner__links {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .partner__volgt {
+    font-size: 15px;
+    font-style: italic;
+    color: rgba(255, 255, 255, 0.72);
+  }
+  .partner__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    font-weight: 700;
+    font-size: 16px;
+    color: #fff;
+    text-decoration: none;
+  }
+  .partner__link::after {
+    content: '';
+    width: 28px;
+    height: 1px;
+    background: currentColor;
+    transition: width 0.2s;
+  }
+  .partner__link:hover::after {
+    width: 44px;
+  }
+</style>

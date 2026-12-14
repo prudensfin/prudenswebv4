@@ -1,0 +1,192 @@
+---
+/** Vergelijking reguliere Vpb en tonnageregime, met aansluiting commerciële en fiscale winst (artikel Het tonnageregime). */
+import '../../styles/rekenhulp.css';
+import { ALGEMENE_GRONDSLAGEN } from '../../lib/rekenhulpen/register';
+import type { Taal } from '../../lib/rekenhulpen/taal';
+interface Props { taal?: Taal }
+const { taal = 'nl' } = Astro.props;
+const uid = `tv-${Math.random().toString(36).slice(2, 8)}`;
+const T = {
+  nl: {
+    soort: 'Rekenhulp', titel: 'Vergelijking tonnageregime en vennootschapsbelasting',
+    intro: 'Vereenvoudigde vergelijking waarbij het werkelijke resultaat gelijk is aan de reguliere fiscale winst en alle scheepvaartactiviteiten kwalificeren.',
+    werkelijk: 'Werkelijk resultaat uit scheepvaart vóór belasting', schaal: ['– € 2 mln', '€ 0', '€ 5 mln'], nt: 'Nettotonnage (NT)', dagen: 'Exploitatiedagen',
+    vlag: 'Het schip voldoet aan de wettelijke voorwaarden voor het lage bedrag van € 0,50 boven 50.000 NT. Zonder bevestiging wordt gerekend met effectief € 2,27.',
+    regulier: 'Reguliere vennootschapsbelasting', tonnage: 'Vennootschapsbelasting onder het tonnageregime', balkR: 'Reguliere winstbelasting', balkT: 'Tonnageregime',
+    aansluiting: 'Aansluiting commerciële en fiscale winst',
+    rijen: ['Commercieel resultaat vóór belasting', 'Eliminatie werkelijke kwalificerende scheepvaartwinst', 'Bijtelling forfaitaire tonnagewinst', 'Belastbare fiscale winst', 'Actuele vennootschapsbelasting', 'Commercieel resultaat na belasting'],
+    verlies: 'Bij een verlies is onder de reguliere winstbepaling geen vennootschapsbelasting verschuldigd en kan het verlies mogelijk worden verrekend. Onder het tonnageregime blijft belasting verschuldigd over de positieve forfaitaire winst.',
+    disclaimer: 'Tarieven vennootschapsbelasting 2026: 19% tot en met € 200.000 en 25,8% daarboven. Toekomstige verliesverrekening, belastinglatenties, overgangsclaims en overige belastingeffecten zijn niet meegenomen. Er worden geen gegevens opgeslagen of verzonden.',
+  },
+  en: {
+    soort: 'Calculator', titel: 'Compare the tonnage tax regime and corporate income tax',
+    intro: 'Simplified comparison in which the actual result equals the ordinary taxable profit and all shipping activities qualify.',
+    werkelijk: 'Actual shipping result before tax', schaal: ['– € 2m', '€ 0', '€ 5m'], nt: 'Net tonnage (NT)', dagen: 'Operating days',
+    vlag: 'The ship meets the statutory conditions for the low amount of € 0.50 above 50,000 NT. Without confirmation an effective € 2.27 is used.',
+    regulier: 'Ordinary corporate income tax', tonnage: 'Corporate income tax under the tonnage tax regime', balkR: 'Ordinary profit tax', balkT: 'Tonnage tax regime',
+    aansluiting: 'Reconciliation of commercial and taxable profit',
+    rijen: ['Commercial result before tax', 'Elimination of actual qualifying shipping profit', 'Addition of fixed tonnage profit', 'Taxable profit', 'Current corporate income tax', 'Commercial result after tax'],
+    verlies: 'In a loss situation, no corporate income tax is payable under the ordinary profit calculation and the loss may be available for carry-forward. Under the tonnage tax regime, tax remains payable on the positive fixed profit.',
+    disclaimer: 'Corporate income tax rates 2026: 19% up to and including € 200,000 and 25.8% above that. Future loss relief, deferred taxes, transitional claims and other tax effects are not included. No data is stored or sent.',
+  },
+  tr: {
+    soort: 'Hesaplama', titel: 'Tonaj rejimi ve kurumlar vergisi karşılaştırması',
+    intro: 'Gerçek sonucun olağan mali kâra eşit olduğu ve tüm denizcilik faaliyetlerinin nitelikli olduğu basitleştirilmiş karşılaştırma.',
+    werkelijk: 'Vergi öncesi gerçek denizcilik sonucu', schaal: ['– 2 milyon €', '0 €', '5 milyon €'], nt: 'Net tonaj (NT)', dagen: 'İşletme günleri',
+    vlag: 'Gemi, 50.000 NT üzeri için 0,50 €’luk düşük tutarın yasal koşullarını karşılıyor. Onay verilmezse fiilen 2,27 € ile hesaplanır.',
+    regulier: 'Olağan kurumlar vergisi', tonnage: 'Tonaj rejiminde kurumlar vergisi', balkR: 'Olağan kâr vergisi', balkT: 'Tonaj rejimi',
+    aansluiting: 'Ticari ve mali kâr mutabakatı',
+    rijen: ['Vergi öncesi ticari sonuç', 'Gerçek nitelikli denizcilik kârının elenmesi', 'Götürü tonaj kârının eklenmesi', 'Vergiye tabi mali kâr', 'Cari kurumlar vergisi', 'Vergi sonrası ticari sonuç'],
+    verlies: 'Zarar durumunda olağan kâr tespitinde kurumlar vergisi ödenmez ve zarar muhtemelen mahsup edilebilir. Tonaj rejiminde ise pozitif götürü kâr üzerinden vergi ödenmeye devam eder.',
+    disclaimer: '2026 kurumlar vergisi oranları: 200.000 €’ya kadar (dahil) %19, üzeri için %25,8. Gelecekteki zarar mahsubu, ertelenmiş vergiler, geçiş dönemi alacakları ve diğer vergi etkileri dikkate alınmamıştır. Hiçbir veri saklanmaz veya gönderilmez.',
+  },
+}[taal];
+---
+
+<section class="rekenhulp" data-rekenhulp="tonnage-vergelijking" data-taal={taal} aria-labelledby={`${uid}-titel`}>
+  <div class="rekenhulp__kop">
+    <p class="rekenhulp__soort">{T.soort}</p>
+    <h3 id={`${uid}-titel`} class="rekenhulp__titel">{T.titel}</h3>
+    <p class="rh-inleiding">{T.intro}</p>
+  </div>
+
+  <div class="rekenhulp__invoer">
+    <div class="rh-veld">
+      <label for={`${uid}-w`}>{T.werkelijk}</label>
+      <output for={`${uid}-w`} class="rh-veld__waarde rh-veld__waarde--groot" data-uit="werkelijk"></output>
+      <input type="range" id={`${uid}-w`} data-in="werkelijk" min="-2000000" max="5000000" step="10000" value="1000000" />
+      <div class="rh-veld__schaal" aria-hidden="true">{T.schaal.map((s) => <span>{s}</span>)}</div>
+    </div>
+    <div class="rh-raster">
+      <div class="rh-veld rh-veld--klein">
+        <label for={`${uid}-nt`}>{T.nt}</label>
+        <input type="number" id={`${uid}-nt`} data-in="nt" min="0" step="100" value="20000" inputmode="numeric" />
+      </div>
+      <div class="rh-veld rh-veld--klein">
+        <label for={`${uid}-d`}>{T.dagen}</label>
+        <input type="number" id={`${uid}-d`} data-in="dagen" min="0" max="366" value="365" inputmode="numeric" />
+      </div>
+    </div>
+    <label class="tv-vlag" data-vlag hidden>
+      <input type="checkbox" data-in="verlaagd" />
+      <span>{T.vlag}</span>
+    </label>
+  </div>
+
+  <div class="rekenhulp__uitkomst" aria-live="polite">
+    <div class="rh-vergelijk">
+      <div>
+        <p class="rh-kern__label">{T.regulier}</p>
+        <p class="rh-kern__bedrag rh-kern__bedrag--zacht" data-uit="regulier"></p>
+      </div>
+      <div>
+        <p class="rh-kern__label">{T.tonnage}</p>
+        <p class="rh-kern__bedrag" data-uit="tonnage"></p>
+      </div>
+    </div>
+
+    <div class="rh-balken">
+      <div class="rh-balk">
+        <div class="rh-balk__kop"><span>{T.balkR}</span><span data-uit="regulier2"></span></div>
+        <div class="rh-balk__baan"><div class="rh-balk__vulling rh-balk__vulling--zeegroen" data-balk="regulier"></div></div>
+      </div>
+      <div class="rh-balk">
+        <div class="rh-balk__kop"><span>{T.balkT}</span><span data-uit="tonnage2"></span></div>
+        <div class="rh-balk__baan"><div class="rh-balk__vulling" data-balk="tonnage"></div></div>
+      </div>
+    </div>
+
+    <div class="rh-verschil">
+      <p class="rh-kern__label" data-uit="verschillabel"></p>
+      <p class="rh-verschil__bedrag" data-uit="verschil"></p>
+      <p class="rh-verschil__tekst" data-uit="druk"></p>
+    </div>
+
+    <h4 class="tv-sub">{T.aansluiting}</h4>
+    <table class="rh-tabel">
+      <tbody>
+        <tr><th scope="row">{T.rijen[0]}</th><td data-uit="a1"></td></tr>
+        <tr><th scope="row">{T.rijen[1]}</th><td data-uit="a2"></td></tr>
+        <tr><th scope="row">{T.rijen[2]}</th><td data-uit="a3"></td></tr>
+        <tr class="rh-tabel__nadruk"><th scope="row">{T.rijen[3]}</th><td data-uit="a4"></td></tr>
+        <tr><th scope="row">{T.rijen[4]}</th><td data-uit="a5"></td></tr>
+        <tr class="rh-tabel__nadruk"><th scope="row">{T.rijen[5]}</th><td data-uit="a6"></td></tr>
+      </tbody>
+    </table>
+    <p class="rh-toelichting" data-uit="verlies" hidden>{T.verlies}</p>
+  </div>
+
+  <p class="rekenhulp__disclaimer">
+    {ALGEMENE_GRONDSLAGEN[taal]} {T.disclaimer}
+  </p>
+</section>
+
+<style>
+  .tv-vlag { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; padding: 12px 14px; background: #f7f1ea; border-radius: 10px; font-size: 0.9rem; color: var(--tekst-2); cursor: pointer; }
+  .tv-vlag[hidden] { display: none; }
+  .tv-vlag input { flex: none; width: 18px; height: 18px; margin-top: 3px; accent-color: var(--petrol); }
+  .tv-sub { margin: 28px 0 0 !important; font-family: var(--font-kop); font-size: 1.3rem; color: var(--petrol-dark); }
+  .rekenhulp .rh-balken { margin-top: 22px; display: grid; gap: 14px; }
+</style>
+
+<script>
+  import { schip, vergelijking } from '../../lib/rekenhulpen/tonnage';
+  import { euro as euroT, pct as pctT, type Taal } from '../../lib/rekenhulpen/taal';
+
+  const TEKST = {
+    nl: {
+      gunst: 'Verschil in directe belastingheffing ten gunste van het tonnageregime', extra: 'Extra directe belastingheffing onder het tonnageregime',
+      druk: (r: string, t: string) => `Effectieve belastingdruk over de werkelijke winst: regulier ${r}, tonnageregime ${t}.`, geenDruk: 'Bij een verlies is geen effectieve belastingdruk te berekenen.',
+    },
+    en: {
+      gunst: 'Difference in direct taxation in favour of the tonnage tax regime', extra: 'Additional direct taxation under the tonnage tax regime',
+      druk: (r: string, t: string) => `Effective tax burden on actual profit: ordinary ${r}, tonnage tax regime ${t}.`, geenDruk: 'No effective tax burden can be calculated in a loss situation.',
+    },
+    tr: {
+      gunst: 'Tonaj rejimi lehine doğrudan vergi farkı', extra: 'Tonaj rejiminde ek doğrudan vergi',
+      druk: (r: string, t: string) => `Gerçek kâr üzerindeki efektif vergi yükü: olağan ${r}, tonaj rejimi ${t}.`, geenDruk: 'Zarar durumunda efektif vergi yükü hesaplanamaz.',
+    },
+  };
+
+  document.querySelectorAll<HTMLElement>('[data-rekenhulp="tonnage-vergelijking"]').forEach((el) => {
+    const taal = (el.dataset.taal ?? 'nl') as Taal;
+    const X = TEKST[taal];
+    const euro = (n: number) => euroT(taal, n, 2);
+    const euro0 = (n: number) => euroT(taal, n, 0);
+    const pct = (n: number | null) => (n === null ? '–' : pctT(taal, n, 2));
+    const inp = (k: string) => el.querySelector<HTMLInputElement>(`[data-in="${k}"]`)!;
+    const uit = (k: string) => el.querySelector<HTMLElement>(`[data-uit="${k}"]`)!;
+    function update() {
+      const werkelijk = Number(inp('werkelijk').value) || 0;
+      const nt = Math.max(0, Number(inp('nt').value) || 0);
+      const dagen = Math.min(366, Math.max(0, Number(inp('dagen').value) || 0));
+      el.querySelector<HTMLElement>('[data-vlag]')!.hidden = nt <= 50_000;
+      const t = schip({ nt, dagen, aandeel: 1, management: false, verlaagd: inp('verlaagd').checked }).winst;
+      const v = vergelijking(werkelijk, t);
+      uit('werkelijk').textContent = euro0(werkelijk);
+      uit('regulier').textContent = euro(v.regulier);
+      uit('tonnage').textContent = euro(v.tonnage);
+      uit('regulier2').textContent = euro(v.regulier);
+      uit('tonnage2').textContent = euro(v.tonnage);
+      const max = Math.max(v.regulier, v.tonnage, 1);
+      el.querySelector<HTMLElement>('[data-balk="regulier"]')!.style.width = `${(v.regulier / max) * 100}%`;
+      el.querySelector<HTMLElement>('[data-balk="tonnage"]')!.style.width = `${(v.tonnage / max) * 100}%`;
+      uit('verschillabel').textContent =
+        v.verschil >= 0 ? X.gunst : X.extra;
+      uit('verschil').textContent = euro(Math.abs(v.verschil));
+      uit('druk').textContent =
+        werkelijk > 0
+          ? X.druk(pct(v.drukRegulier), pct(v.drukTonnage))
+          : X.geenDruk;
+      uit('a1').textContent = euro(werkelijk);
+      uit('a2').textContent = euro(-werkelijk);
+      uit('a3').textContent = '+ ' + euro(t);
+      uit('a4').textContent = euro(t);
+      uit('a5').textContent = euro(v.tonnage);
+      uit('a6').textContent = euro(v.naTonnage);
+      uit('verlies').hidden = werkelijk >= 0;
+    }
+    el.querySelectorAll('input').forEach((i) => i.addEventListener('input', update));
+    update();
+  });
+</script>

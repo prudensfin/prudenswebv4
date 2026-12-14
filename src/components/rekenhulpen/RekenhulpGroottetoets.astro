@@ -1,0 +1,215 @@
+---
+/**
+ * Rekenhulp "Consolidatieplicht – groottecriteria": indicatieve toets van de vrijstelling wegens
+ * geringe omvang over twee opeenvolgende boekjaren. Berekening in de browser; geen opslag of tracking.
+ */
+import '../../styles/rekenhulp.css';
+import { ALGEMENE_GRONDSLAGEN } from '../../lib/rekenhulpen/register';
+import { GRENZEN_KLEIN } from '../../lib/rekenhulpen/consolidatie';
+import { getal, type Taal } from '../../lib/rekenhulpen/taal';
+interface Props { taal?: Taal }
+const { taal = 'nl' } = Astro.props;
+
+const uid = `gt-${Math.random().toString(36).slice(2, 8)}`;
+const T = {
+  nl: {
+    soort: 'Indicatieve toets', titel: 'Toets consolidatieplicht: groottecriteria van een groep', intro: 'Voor een bestaande ondernemingsgroep, op basis van geconsolideerde cijfers.',
+    jaren: ['Voorgaand boekjaar', 'Huidig boekjaar'], activa: 'Balanstotaal (€)', omzet: 'Netto-omzet (€)', werknemers: 'Gemiddeld aantal werknemers',
+    regime: 'Grootteklasse vóór deze twee boekjaren', klein: 'Micro of klein', groot: 'Middelgroot of groot',
+    overig: 'Overige voorwaarden', bezwaar: 'Er is tijdig schriftelijk bezwaar gemaakt tegen het achterwege laten van consolidatie.', oob: 'Binnen de consolidatiekring bevindt zich een wettelijk aangewezen organisatie van openbaar belang.',
+    caption: 'Toetsing van de criteria voor een kleine groep per boekjaar', kol: ['Criterium klein', 'Vorig jaar', 'Dit jaar'],
+    rA: 'Balanstotaal ≤', rO: 'Netto-omzet ≤', rW: (n: number) => `Werknemers minder dan ${n}`, rT: 'Voldoet aan criteria', uitkomst: 'Indicatieve uitkomst', mln: 'mln',
+    disclaimer: 'Dit is een indicatief hulpmiddel en geen juridische beoordeling van de consolidatieplicht. Er worden geen gegevens opgeslagen of verzonden.',
+    uitg: 'Uitgangspunten',
+    punten: [
+      'Grensbedragen voor kleine rechtspersonen voor boekjaren die aanvangen op of na 1 januari 2024: balanstotaal € 7,5 miljoen, netto-omzet € 15 miljoen, gemiddeld minder dan 50 werknemers.',
+      'Een groep is klein als op twee opeenvolgende balansdata aan minimaal twee van de drie criteria wordt voldaan, op geconsolideerde basis.',
+      'Een andere grootteklasse geldt pas als twee opeenvolgende boekjaren dat uitwijzen. Een groep die klein was, blijft klein als zij in één van beide jaren nog aan twee criteria voldoet.',
+      'Verondersteld is een bestaande rechtspersoon met een reguliere groepsstructuur. Niet beoordeeld worden de consolidatiekring, bijzondere situaties bij oprichting, sectorspecifieke verplichtingen en de vrijstellingen voor tussenholdings (art. 2:408 BW).',
+    ],
+  },
+  en: {
+    soort: 'Indicative test', titel: 'Check the consolidation requirement: group size criteria', intro: 'For an existing group, based on consolidated figures.',
+    jaren: ['Previous financial year', 'Current financial year'], activa: 'Balance sheet total (€)', omzet: 'Net turnover (€)', werknemers: 'Average number of employees',
+    regime: 'Size category before these two financial years', klein: 'Micro or small', groot: 'Medium-sized or large',
+    overig: 'Other conditions', bezwaar: 'A timely written objection has been made to omitting consolidation.', oob: 'A legally designated public-interest entity is part of the consolidation scope.',
+    caption: 'Test of the small-group criteria per financial year', kol: ['Small criterion', 'Previous year', 'This year'],
+    rA: 'Balance sheet total ≤', rO: 'Net turnover ≤', rW: (n: number) => `Fewer than ${n} employees`, rT: 'Criteria met', uitkomst: 'Indicative outcome', mln: 'million',
+    disclaimer: 'This is an indicative tool and not a legal assessment of the consolidation requirement. No data is stored or sent.',
+    uitg: 'Assumptions',
+    punten: [
+      'Thresholds for small legal entities for financial years starting on or after 1 January 2024: balance sheet total € 7.5 million, net turnover € 15 million, on average fewer than 50 employees.',
+      'A group is small if at least two of the three criteria are met on two consecutive balance sheet dates, on a consolidated basis.',
+      'A different size category only applies once two consecutive financial years show this. A group that was small remains small if it still meets two criteria in one of the two years.',
+      'An existing legal entity with a regular group structure is assumed. Not assessed: the consolidation scope, special situations on incorporation, sector-specific obligations and the exemptions for intermediate holding companies (Article 2:408 Dutch Civil Code).',
+    ],
+  },
+  tr: {
+    soort: 'Gösterge niteliğinde test', titel: 'Konsolidasyon yükümlülüğü testi: grup büyüklük kriterleri', intro: 'Mevcut bir şirketler grubu için, konsolide rakamlar esas alınarak.',
+    jaren: ['Önceki hesap dönemi', 'Cari hesap dönemi'], activa: 'Bilanço toplamı (€)', omzet: 'Net satışlar (€)', werknemers: 'Ortalama çalışan sayısı',
+    regime: 'Bu iki hesap döneminden önceki büyüklük sınıfı', klein: 'Mikro veya küçük', groot: 'Orta büyüklükte veya büyük',
+    overig: 'Diğer koşullar', bezwaar: 'Konsolidasyon yapılmamasına süresinde yazılı itiraz edilmiştir.', oob: 'Konsolidasyon kapsamında kanunen belirlenmiş bir kamu yararı kuruluşu bulunmaktadır.',
+    caption: 'Küçük grup kriterlerinin hesap dönemine göre testi', kol: ['Küçük kriteri', 'Önceki yıl', 'Bu yıl'],
+    rA: 'Bilanço toplamı ≤', rO: 'Net satışlar ≤', rW: (n: number) => `${n}’den az çalışan`, rT: 'Karşılanan kriterler', uitkomst: 'Gösterge niteliğinde sonuç', mln: 'milyon',
+    disclaimer: 'Bu, gösterge niteliğinde bir araçtır ve konsolidasyon yükümlülüğüne ilişkin hukuki bir değerlendirme değildir. Hiçbir veri saklanmaz veya gönderilmez.',
+    uitg: 'Varsayımlar',
+    punten: [
+      '1 Ocak 2024 veya sonrasında başlayan hesap dönemleri için küçük tüzel kişilerin eşik değerleri: bilanço toplamı 7,5 milyon €, net satışlar 15 milyon €, ortalama 50’den az çalışan.',
+      'Bir grup, konsolide bazda art arda iki bilanço tarihinde üç kriterden en az ikisini karşılıyorsa küçüktür.',
+      'Farklı bir büyüklük sınıfı ancak art arda iki hesap dönemi bunu gösterdiğinde geçerli olur. Küçük olan bir grup, iki yıldan birinde hâlâ iki kriteri karşılıyorsa küçük kalır.',
+      'Düzenli bir grup yapısına sahip mevcut bir tüzel kişi varsayılmıştır. Konsolidasyon kapsamı, kuruluştaki özel durumlar, sektöre özgü yükümlülükler ve ara holdingler için muafiyetler (Hollanda Medeni Kanunu md. 2:408) değerlendirilmemiştir.',
+    ],
+  },
+}[taal];
+const jaren = [
+  { k: 'v', titel: T.jaren[0], activa: 8000000, omzet: 16000000, werknemers: 45 },
+  { k: 'h', titel: T.jaren[1], activa: 9500000, omzet: 19000000, werknemers: 55 },
+];
+const mln = (n: number) => {
+  const s = `${getal(taal, n / 1e6, n % 1e6 ? 1 : 0)} ${T.mln}`;
+  return taal === 'tr' ? `${s} €` : `€ ${s}`;
+};
+---
+
+<section class="rekenhulp" data-rekenhulp="groottetoets" data-taal={taal} aria-labelledby={`${uid}-titel`}>
+  <div class="rekenhulp__kop">
+    <p class="rekenhulp__soort">{T.soort}</p>
+    <h3 id={`${uid}-titel`} class="rekenhulp__titel">{T.titel}</h3>
+    <p class="rh-inleiding">{T.intro}</p>
+  </div>
+
+  <div class="rekenhulp__invoer">
+    <div class="rh-raster rh-raster--jaren">
+      {
+        jaren.map((j) => (
+          <fieldset class="rh-jaar">
+            <legend>{j.titel}</legend>
+            <div class="rh-veld rh-veld--klein">
+              <label for={`${uid}-${j.k}-a`}>{T.activa}</label>
+              <input type="number" id={`${uid}-${j.k}-a`} data-in={`${j.k}-activa`} min="0" step="100000" value={j.activa} inputmode="numeric" />
+            </div>
+            <div class="rh-veld rh-veld--klein">
+              <label for={`${uid}-${j.k}-o`}>{T.omzet}</label>
+              <input type="number" id={`${uid}-${j.k}-o`} data-in={`${j.k}-omzet`} min="0" step="100000" value={j.omzet} inputmode="numeric" />
+            </div>
+            <div class="rh-veld rh-veld--klein">
+              <label for={`${uid}-${j.k}-w`}>{T.werknemers}</label>
+              <input type="number" id={`${uid}-${j.k}-w`} data-in={`${j.k}-werknemers`} min="0" step="1" value={j.werknemers} inputmode="numeric" />
+            </div>
+          </fieldset>
+        ))
+      }
+    </div>
+
+    <fieldset class="rh-keuze">
+      <legend>{T.regime}</legend>
+      <label><input type="radio" name={`${uid}-regime`} value="klein" checked /> {T.klein}</label>
+      <label><input type="radio" name={`${uid}-regime`} value="groot" /> {T.groot}</label>
+    </fieldset>
+
+    <fieldset class="rh-keuze">
+      <legend>{T.overig}</legend>
+      <label><input type="checkbox" data-in="bezwaar" /> {T.bezwaar}</label>
+      <label><input type="checkbox" data-in="oob" /> {T.oob}</label>
+    </fieldset>
+  </div>
+
+  <div class="rekenhulp__uitkomst" aria-live="polite">
+    <table class="rh-tabel rh-tabel--toets">
+      <caption class="sr-only">{T.caption}</caption>
+      <thead>
+        <tr>{T.kol.map((k) => <th scope="col">{k}</th>)}</tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">{T.rA} {mln(GRENZEN_KLEIN.activa)}</th><td data-uit="v-activa"></td><td data-uit="h-activa"></td></tr>
+        <tr><th scope="row">{T.rO} {mln(GRENZEN_KLEIN.omzet)}</th><td data-uit="v-omzet"></td><td data-uit="h-omzet"></td></tr>
+        <tr><th scope="row">{T.rW(GRENZEN_KLEIN.werknemers)}</th><td data-uit="v-werknemers"></td><td data-uit="h-werknemers"></td></tr>
+        <tr class="rh-tabel__nadruk"><th scope="row">{T.rT}</th><td data-uit="v-aantal"></td><td data-uit="h-aantal"></td></tr>
+      </tbody>
+    </table>
+
+    <div class="rh-oordeel" data-uit="oordeel">
+      <p class="rh-kern__label">{T.uitkomst}</p>
+      <p class="rh-oordeel__titel" data-uit="titel"></p>
+      <p class="rh-oordeel__tekst" data-uit="tekst"></p>
+    </div>
+  </div>
+
+  <p class="rekenhulp__disclaimer">
+    {ALGEMENE_GRONDSLAGEN[taal]} {T.disclaimer}
+  </p>
+
+  <details class="rekenhulp__uitgangspunten">
+    <summary>{T.uitg}</summary>
+    <ul>{T.punten.map((p) => <li>{p}</li>)}</ul>
+  </details>
+</section>
+
+<script>
+  import { groottetoets, type Boekjaar, type Regime } from '../../lib/rekenhulpen/consolidatie';
+
+  import type { Taal } from '../../lib/rekenhulpen/taal';
+
+  const TEKST = {
+    nl: {
+      ja: 'voldoet', nee: 'voldoet niet', van: 'van', mogelijk: 'Vrijstelling wegens geringe omvang mogelijk', niet: 'Vrijstelling wegens geringe omvang niet beschikbaar',
+      blijft: 'De groep overschrijdt dit jaar de grenzen, maar blijft op grond van de tweejaarssystematiek nog als klein kwalificeren. Consolidatie kan achterwege blijven als ook aan de overige voorwaarden is voldaan.',
+      klein: 'De groep kwalificeert op basis van de ingevoerde gegevens als klein. Consolidatie kan achterwege blijven als ook aan de overige wettelijke voorwaarden is voldaan.',
+      oob: 'De groep is klein, maar binnen de consolidatiekring bevindt zich een organisatie van openbaar belang. De vrijstelling wegens geringe omvang is dan niet van toepassing.',
+      bezwaar: 'De groep is klein, maar er is tijdig schriftelijk bezwaar gemaakt tegen het achterwege laten van consolidatie. De vrijstelling is dan niet van toepassing.',
+      nietMeer: 'De groep overschrijdt in twee opeenvolgende boekjaren minimaal twee grenswaarden en kwalificeert daardoor niet langer als klein. Beoordeel de consolidatieplicht en eventuele andere vrijstellingen.',
+      groot: 'De groep voldoet niet in twee opeenvolgende boekjaren aan minimaal twee criteria voor klein en blijft daardoor middelgroot of groot. Beoordeel de consolidatieplicht en eventuele andere vrijstellingen.',
+    },
+    en: {
+      ja: 'met', nee: 'not met', van: 'of', mogelijk: 'Small-size exemption possible', niet: 'Small-size exemption not available',
+      blijft: 'The group exceeds the thresholds this year, but still qualifies as small under the two-year rule. Consolidation may be omitted if the other conditions are also met.',
+      klein: 'Based on the figures entered, the group qualifies as small. Consolidation may be omitted if the other statutory conditions are also met.',
+      oob: 'The group is small, but a public-interest entity is part of the consolidation scope. The small-size exemption then does not apply.',
+      bezwaar: 'The group is small, but a timely written objection has been made to omitting consolidation. The exemption then does not apply.',
+      nietMeer: 'The group exceeds at least two thresholds in two consecutive financial years and therefore no longer qualifies as small. Assess the consolidation requirement and any other exemptions.',
+      groot: 'The group does not meet at least two small criteria in two consecutive financial years and therefore remains medium-sized or large. Assess the consolidation requirement and any other exemptions.',
+    },
+    tr: {
+      ja: 'karşılıyor', nee: 'karşılamıyor', van: '/', mogelijk: 'Küçük ölçek muafiyeti mümkün', niet: 'Küçük ölçek muafiyeti uygulanamaz',
+      blijft: 'Grup bu yıl eşikleri aşıyor, ancak iki yıl kuralı gereğince hâlâ küçük sayılıyor. Diğer koşullar da karşılanıyorsa konsolidasyon yapılmayabilir.',
+      klein: 'Girilen verilere göre grup küçük sayılır. Diğer yasal koşullar da karşılanıyorsa konsolidasyon yapılmayabilir.',
+      oob: 'Grup küçüktür, ancak konsolidasyon kapsamında bir kamu yararı kuruluşu bulunmaktadır. Bu durumda küçük ölçek muafiyeti uygulanmaz.',
+      bezwaar: 'Grup küçüktür, ancak konsolidasyon yapılmamasına süresinde yazılı itiraz edilmiştir. Bu durumda muafiyet uygulanmaz.',
+      nietMeer: 'Grup art arda iki hesap döneminde en az iki eşiği aşıyor ve bu nedenle artık küçük sayılmıyor. Konsolidasyon yükümlülüğünü ve olası diğer muafiyetleri değerlendirin.',
+      groot: 'Grup art arda iki hesap döneminde küçük için en az iki kriteri karşılamıyor ve bu nedenle orta büyüklükte veya büyük kalıyor. Konsolidasyon yükümlülüğünü ve olası diğer muafiyetleri değerlendirin.',
+    },
+  };
+
+  document.querySelectorAll<HTMLElement>('[data-rekenhulp="groottetoets"]').forEach((el) => {
+    const taal = (el.dataset.taal ?? 'nl') as Taal;
+    const X = TEKST[taal];
+    const ja = `<span class="rh-vink rh-vink--ja" aria-label="${X.ja}">✓</span>`;
+    const nee = `<span class="rh-vink rh-vink--nee" aria-label="${X.nee}">✕</span>`;
+    const inp = (k: string) => el.querySelector<HTMLInputElement>(`[data-in="${k}"]`)!;
+    const uit = (k: string) => el.querySelector<HTMLElement>(`[data-uit="${k}"]`)!;
+    const num = (k: string) => Math.max(0, Number(String(inp(k).value).replace(',', '.')) || 0);
+    const jaar = (p: string): Boekjaar => ({ activa: num(`${p}-activa`), omzet: num(`${p}-omzet`), werknemers: num(`${p}-werknemers`) });
+
+    function update() {
+      const regime = el.querySelector<HTMLInputElement>('input[name$="-regime"]:checked')!.value as Regime;
+      const u = groottetoets({ vorig: jaar('v'), huidig: jaar('h'), regime, bezwaar: inp('bezwaar').checked, oob: inp('oob').checked });
+      (['v', 'h'] as const).forEach((p) => {
+        const c = p === 'v' ? u.vorig : u.huidig;
+        uit(`${p}-activa`).innerHTML = c.activa ? ja : nee;
+        uit(`${p}-omzet`).innerHTML = c.omzet ? ja : nee;
+        uit(`${p}-werknemers`).innerHTML = c.werknemers ? ja : nee;
+        uit(`${p}-aantal`).textContent = `${c.aantal} ${X.van} 3`;
+      });
+      const oob = inp('oob').checked;
+      uit('titel').textContent = u.vrijstelling ? X.mogelijk : X.niet;
+      uit('tekst').textContent = u.vrijstelling
+        ? regime === 'klein' && !u.huidig.klein ? X.blijft : X.klein
+        : u.klein
+          ? oob ? X.oob : X.bezwaar
+          : regime === 'klein' ? X.nietMeer : X.groot;
+      uit('oordeel').classList.toggle('rh-oordeel--ja', u.vrijstelling);
+    }
+    el.querySelectorAll('input').forEach((i) => i.addEventListener('input', update));
+    update();
+  });
+</script>

@@ -1,0 +1,140 @@
+---
+/** Rekenhulp "Bedrijfsverkoop: privé of via een holding". Berekening in de browser. */
+import '../../styles/rekenhulp.css';
+import { ALGEMENE_GRONDSLAGEN } from '../../lib/rekenhulpen/register';
+import type { Taal } from '../../lib/rekenhulpen/taal';
+interface Props { taal?: Taal }
+const { taal = 'nl' } = Astro.props;
+const uid = `vk-${Math.random().toString(36).slice(2, 8)}`;
+const T = {
+  nl: {
+    soort: 'Rekenhulp', titel: 'Berekening belasting bij bedrijfsverkoop: privé of via een holding', jaar: 'Belastingjaar', voorlopig: 'voorlopig',
+    prijs: 'Verkoopprijs aandelen', kosten: 'Fiscale verkrijgingsprijs aandelen (€)', winst: 'Verkoopwinst',
+    prive: 'Verkoop rechtstreeks vanuit privé', na: 'na', naBox2: 'box 2-belasting', nettoPrive: 'Netto privévermogen',
+    holding: 'Verkoop via de holding', dv: 'deelnemingsvrijstelling, geen directe heffing', vennootschap: 'Vermogen in de vennootschap',
+    vanuitPrive: 'Vanuit privé', viaHolding: 'Via de holding', verschil: 'Verschil in direct beschikbare middelen', uitstel: 'Belastinguitstel, geen definitieve besparing',
+    tekst: 'De opbrengst in de holding is geen privévermogen. Bij een latere uitkering aan de aandeelhouder is alsnog box 2 verschuldigd.',
+    disclaimer: 'Uitgaande van een reguliere aandelenverkoop, een kwalificerende deelneming en geen ander box 2-inkomen. Niet meegenomen: transactiekosten, verliezen, heffingskortingen en fiscale partnerverdeling. Er worden geen gegevens opgeslagen of verzonden.',
+    vl: '2027: box 2-tarieven 23,5% en 29% volgens de novelle box 3, Kamerstuk 37 053 (voorlopig, nog niet definitief vastgesteld).',
+  },
+  en: {
+    soort: 'Calculator', titel: 'Calculate tax on a business sale: privately or through a holding', jaar: 'Tax year', voorlopig: 'provisional',
+    prijs: 'Sale price of the shares', kosten: 'Tax acquisition price of the shares (€)', winst: 'Capital gain',
+    prive: 'Sale directly from private ownership', na: 'after', naBox2: 'box 2 tax', nettoPrive: 'Net private assets',
+    holding: 'Sale through the holding company', dv: 'participation exemption, no direct tax', vennootschap: 'Capital in the company',
+    vanuitPrive: 'Privately', viaHolding: 'Through the holding', verschil: 'Difference in directly available funds', uitstel: 'Tax deferral, not a permanent saving',
+    tekst: 'The proceeds in the holding company are not private wealth. Box 2 tax is still payable on a later distribution to the shareholder.',
+    disclaimer: 'Assumes a regular share sale, a qualifying participation and no other box 2 income. Not included: transaction costs, losses, tax credits and allocation between tax partners. No data is stored or sent.',
+    vl: '2027: box 2 rates of 23.5% and 29% under the box 3 amending bill (novelle), parliamentary paper 37 053 (provisional, not yet final).',
+  },
+  tr: {
+    soort: 'Hesaplama', titel: 'İşletme satışında vergi hesaplama: şahsen veya holding üzerinden', jaar: 'Vergi yılı', voorlopig: 'geçici',
+    prijs: 'Hisselerin satış fiyatı', kosten: 'Hisselerin vergisel edinme bedeli (€)', winst: 'Satış kazancı',
+    prive: 'Doğrudan şahsen satış', na: 'kutu 2 vergisi sonrası:', naBox2: '', nettoPrive: 'Net şahsi varlık',
+    holding: 'Holding üzerinden satış', dv: 'iştirak muafiyeti, doğrudan vergi yok', vennootschap: 'Şirketteki sermaye',
+    vanuitPrive: 'Şahsen', viaHolding: 'Holding üzerinden', verschil: 'Doğrudan kullanılabilir fon farkı', uitstel: 'Vergi ertelemesi, kalıcı tasarruf değil',
+    tekst: 'Holdingdeki gelir şahsi varlık değildir. Pay sahibine ileride dağıtım yapıldığında kutu 2 vergisi yine de ödenir.',
+    disclaimer: 'Olağan bir hisse satışı, nitelikli bir iştirak ve başka kutu 2 geliri olmadığı varsayılmıştır. Dikkate alınmayanlar: işlem maliyetleri, zararlar, vergi indirimleri ve vergisel eşler arası paylaşım. Hiçbir veri saklanmaz veya gönderilmez.',
+    vl: '2027: kutu 3 değişiklik tasarısına (novelle), Meclis belgesi 37 053, göre kutu 2 oranları %23,5 ve %29 (geçici, henüz kesinleşmedi).',
+  },
+}[taal];
+---
+
+<section class="rekenhulp" data-rekenhulp="verkoop" data-taal={taal} aria-labelledby={`${uid}-titel`}>
+  <div class="rekenhulp__kop">
+    <p class="rekenhulp__soort">{T.soort}</p>
+    <h3 id={`${uid}-titel`} class="rekenhulp__titel">{T.titel}</h3>
+  </div>
+
+  <fieldset class="rekenhulp__jaren">
+    <legend class="sr-only">{T.jaar}</legend>
+    <label><input type="radio" name={`${uid}-jaar`} value="2026" checked /><span>2026</span></label>
+    <label><input type="radio" name={`${uid}-jaar`} value="2027" /><span>2027 <small>({T.voorlopig})</small></span></label>
+  </fieldset>
+
+  <div class="rekenhulp__invoer">
+    <div class="rh-veld">
+      <label for={`${uid}-p`}>{T.prijs}</label>
+      <output for={`${uid}-p`} class="rh-veld__waarde rh-veld__waarde--groot" data-uit="prijs"></output>
+      <input type="range" id={`${uid}-p`} data-in="prijs" min="100000" max="5000000" step="25000" value="1000000" />
+    </div>
+    <div class="rh-veld rh-veld--klein">
+      <label for={`${uid}-k`}>{T.kosten}</label>
+      <input type="number" id={`${uid}-k`} data-in="kosten" min="0" step="1000" value="100000" inputmode="numeric" />
+    </div>
+  </div>
+
+  <div class="rekenhulp__uitkomst" aria-live="polite">
+    <p class="rh-kern__label">{T.winst}</p>
+    <p class="rh-kern__bedrag" data-uit="winst"></p>
+
+    <div class="rh-vergelijk">
+      <div>
+        <p class="rh-kern__label">{T.prive}</p>
+        <p class="rh-kern__bedrag rh-kern__bedrag--zacht" data-uit="prive"></p>
+        <p class="rh-kern__label">{T.na} <span data-uit="box2"></span> {T.naBox2}</p>
+        <span class="rh-soort rh-soort--prive">{T.nettoPrive}</span>
+      </div>
+      <div>
+        <p class="rh-kern__label">{T.holding}</p>
+        <p class="rh-kern__bedrag" data-uit="holding"></p>
+        <p class="rh-kern__label">{T.dv}</p>
+        <span class="rh-soort rh-soort--vennootschap">{T.vennootschap}</span>
+      </div>
+    </div>
+
+    <div class="rh-balk2" aria-hidden="true">
+      <div>
+        <div class="rh-balk2__kop"><span>{T.vanuitPrive}</span><span data-uit="prive2"></span></div>
+        <div class="rh-balk2__baan"><span class="rh-k-prive" data-balk="prive"></span><span class="rh-k-box2" data-balk="belasting"></span></div>
+      </div>
+      <div>
+        <div class="rh-balk2__kop"><span>{T.viaHolding}</span><span data-uit="holding2"></span></div>
+        <div class="rh-balk2__baan"><span class="rh-k-vennootschap" style="width:100%"></span></div>
+      </div>
+    </div>
+
+    <div class="rh-verschil">
+      <p class="rh-kern__label">{T.verschil}</p>
+      <p class="rh-verschil__bedrag" data-uit="verschil"></p>
+      <span class="rh-soort rh-soort--uitstel">{T.uitstel}</span>
+      <p class="rh-verschil__tekst">{T.tekst}</p>
+    </div>
+  </div>
+
+  <p class="rekenhulp__disclaimer">
+    {ALGEMENE_GRONDSLAGEN[taal]} {T.disclaimer}
+  </p>
+  <p class="rh-voorlopig" data-uit="voorlopig" hidden>{T.vl}</p>
+</section>
+
+<script>
+  import { verkoop, type Jaar } from '../../lib/rekenhulpen/holding';
+  import { euro as euroT, type Taal } from '../../lib/rekenhulpen/taal';
+  document.querySelectorAll<HTMLElement>('[data-rekenhulp="verkoop"]').forEach((el) => {
+    const taal = (el.dataset.taal ?? 'nl') as Taal;
+    const euro = (n: number) => euroT(taal, n, 0);
+    const inp = (k: string) => el.querySelector<HTMLInputElement>(`[data-in="${k}"]`)!;
+    const zet = (k: string, v: string) => el.querySelectorAll<HTMLElement>(`[data-uit="${k}"]`).forEach((n) => (n.textContent = v));
+    function update() {
+      const jaar = Number(el.querySelector<HTMLInputElement>('input[name$="-jaar"]:checked')!.value) as Jaar;
+      const r = inp('prijs');
+      r.style.setProperty('--vul', `${((+r.value - +r.min) / (+r.max - +r.min)) * 100}%`);
+      const u = verkoop(+r.value, Math.max(0, Number(String(inp('kosten').value).replace(',', '.')) || 0), jaar);
+      zet('prijs', euro(u.inHolding));
+      zet('winst', euro(u.verkoopwinst));
+      zet('prive', euro(u.nettoPrive));
+      zet('prive2', euro(u.nettoPrive));
+      zet('box2', euro(u.box2));
+      zet('holding', euro(u.inHolding));
+      zet('holding2', euro(u.inHolding));
+      zet('verschil', euro(u.verschil));
+      const p = u.inHolding || 1;
+      el.querySelector<HTMLElement>('[data-balk="prive"]')!.style.width = `${(u.nettoPrive / p) * 100}%`;
+      el.querySelector<HTMLElement>('[data-balk="belasting"]')!.style.width = `${(u.box2 / p) * 100}%`;
+      el.querySelector<HTMLElement>('[data-uit="voorlopig"]')!.hidden = jaar !== 2027;
+    }
+    el.querySelectorAll('input').forEach((i) => i.addEventListener('input', update));
+    update();
+  });
+</script>

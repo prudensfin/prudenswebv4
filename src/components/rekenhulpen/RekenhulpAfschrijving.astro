@@ -1,0 +1,137 @@
+---
+/** Tool "Berekening afschrijving: commercieel en fiscaal". Berekening in de browser; drietalig. */
+import '../../styles/rekenhulp.css';
+import { ALGEMENE_GRONDSLAGEN } from '../../lib/rekenhulpen/register';
+import type { Taal } from '../../lib/rekenhulpen/taal';
+interface Props { taal?: Taal }
+const { taal = 'nl' } = Astro.props;
+const uid = `afs-${Math.random().toString(36).slice(2, 8)}`;
+const T = {
+  nl: {
+    soort: 'Rekenhulp', titel: 'Berekening afschrijving: commercieel en fiscaal', intro: 'Bereken het lineaire afschrijvingsschema van een bedrijfsmiddel en zie waar de fiscale afschrijving wordt beperkt door het maximum van 20% (goodwill 10%) of de bodemwaarde van een gebouw.',
+    type: 'Soort bedrijfsmiddel', overig: 'Overig bedrijfsmiddel (inventaris, machines, auto’s, software)', goodwill: 'Gekochte goodwill', gebouw: 'Gebouw',
+    aanschaf: 'Aanschafkosten', rest: 'Restwaarde', jaren: 'Gebruiksduur (jaren)', maand: 'Maand van ingebruikname', bodem: 'Bodemwaarde (WOZ-waarde)',
+    perJaar: 'Commerciële afschrijving per jaar', fiscaalMax: 'Fiscaal maximum per jaar', bodemLabel: 'Fiscale ondergrens boekwaarde', geenMax: 'Geen percentage; wel de bodemwaarde',
+    kolJaar: 'Jaar', kolC: 'Commercieel', kolBC: 'Boekwaarde', kolF: 'Fiscaal', kolBF: 'Fiscale boekwaarde',
+    beperkt: 'De fiscale afschrijving wijkt af van de commerciële: het verschil leidt tot een tijdelijk verschil tussen commerciële en fiscale winst (en eventueel een latente belasting in de jaarrekening).',
+    gelijk: 'Commerciële en fiscale afschrijving zijn gelijk.',
+    klein: 'Bedrijfsmiddelen onder € 450 mag u fiscaal in één keer ten laste van de winst brengen.',
+    disclaimer: 'Uitgangspunten: lineaire afschrijving op aanschafkosten minus restwaarde, tijdsevenredig in het eerste jaar; de fiscale afschrijving volgt het commerciële schema tot het maximum. Niet meegenomen: degressieve afschrijving, willekeurige afschrijving (VAMIL, zeeschepen), investeringsaftrek, herwaardering en bijzondere waardeverminderingen. Er worden geen gegevens opgeslagen of verzonden.',
+  },
+  en: {
+    soort: 'Calculator', titel: 'Calculate depreciation: accounting and tax', intro: 'Calculate the straight-line depreciation schedule of a business asset and see where tax depreciation is limited by the 20% maximum (goodwill 10%) or the floor value of a building.',
+    type: 'Type of asset', overig: 'Other asset (equipment, machinery, cars, software)', goodwill: 'Purchased goodwill', gebouw: 'Building',
+    aanschaf: 'Acquisition cost', rest: 'Residual value', jaren: 'Useful life (years)', maand: 'Month put into use', bodem: 'Floor value (WOZ value)',
+    perJaar: 'Accounting depreciation per year', fiscaalMax: 'Tax maximum per year', bodemLabel: 'Tax floor for book value', geenMax: 'No percentage; floor value applies',
+    kolJaar: 'Year', kolC: 'Accounting', kolBC: 'Book value', kolF: 'Tax', kolBF: 'Tax book value',
+    beperkt: 'Tax depreciation differs from accounting depreciation: the difference creates a temporary difference between accounting and taxable profit (and possibly a deferred tax in the annual accounts).',
+    gelijk: 'Accounting and tax depreciation are equal.',
+    klein: 'Assets below € 450 may be expensed at once for tax purposes.',
+    disclaimer: 'Assumptions: straight-line depreciation of acquisition cost minus residual value, pro rata in the first year; tax depreciation follows the accounting schedule up to the maximum. Not included: declining-balance depreciation, accelerated depreciation (VAMIL, sea-going vessels), investment allowances, revaluation and impairments. No data is stored or sent.',
+  },
+  tr: {
+    soort: 'Hesaplama', titel: 'Amortisman hesaplama: ticari ve vergisel', intro: 'Bir işletme varlığının doğrusal amortisman planını hesaplayın ve vergisel amortismanın %20 üst sınırı (şerefiye %10) veya bir binanın taban değeri ile nerede sınırlandığını görün.',
+    type: 'Varlık türü', overig: 'Diğer varlık (demirbaş, makine, araç, yazılım)', goodwill: 'Satın alınan şerefiye', gebouw: 'Bina',
+    aanschaf: 'Edinim maliyeti', rest: 'Hurda değeri', jaren: 'Faydalı ömür (yıl)', maand: 'Kullanıma alındığı ay', bodem: 'Taban değeri (WOZ değeri)',
+    perJaar: 'Yıllık ticari amortisman', fiscaalMax: 'Yıllık vergisel üst sınır', bodemLabel: 'Defter değeri için vergisel alt sınır', geenMax: 'Yüzde yok; taban değeri geçerli',
+    kolJaar: 'Yıl', kolC: 'Ticari', kolBC: 'Defter değeri', kolF: 'Vergisel', kolBF: 'Vergisel defter değeri',
+    beperkt: 'Vergisel amortisman ticari amortismandan farklıdır: fark, ticari ve vergiye tabi kâr arasında geçici bir fark (ve yıllık hesaplarda muhtemelen ertelenmiş vergi) doğurur.',
+    gelijk: 'Ticari ve vergisel amortisman eşittir.',
+    klein: '450 €’nun altındaki varlıklar vergisel olarak tek seferde gider yazılabilir.',
+    disclaimer: 'Varsayımlar: edinim maliyeti eksi hurda değeri üzerinden doğrusal amortisman, ilk yılda kıst esasıyla; vergisel amortisman üst sınıra kadar ticari planı izler. Dikkate alınmayanlar: azalan bakiyeler yöntemi, serbest amortisman (VAMIL, deniz gemileri), yatırım indirimi, yeniden değerleme ve değer düşüklükleri. Hiçbir veri saklanmaz veya gönderilmez.',
+  },
+}[taal];
+const maanden = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(2026, i, 1)).toLocaleDateString(taal === 'nl' ? 'nl-NL' : taal === 'en' ? 'en-GB' : 'tr-TR', { month: 'long', timeZone: 'UTC' }));
+---
+
+<section class="rekenhulp" data-rekenhulp="afschrijving" data-taal={taal} data-t={JSON.stringify({ geenMax: T.geenMax, beperkt: T.beperkt, gelijk: T.gelijk })} aria-labelledby={`${uid}-titel`}>
+  <div class="rekenhulp__kop">
+    <p class="rekenhulp__soort">{T.soort}</p>
+    <h3 id={`${uid}-titel`} class="rekenhulp__titel">{T.titel}</h3>
+    <p class="rh-inleiding">{T.intro}</p>
+  </div>
+
+  <div class="rekenhulp__invoer">
+    <fieldset class="rh-keuze">
+      <legend>{T.type}</legend>
+      <label><input type="radio" name={`${uid}-soort`} value="overig" checked /><span>{T.overig}</span></label>
+      <label><input type="radio" name={`${uid}-soort`} value="goodwill" /><span>{T.goodwill}</span></label>
+      <label><input type="radio" name={`${uid}-soort`} value="gebouw" /><span>{T.gebouw}</span></label>
+    </fieldset>
+    <div class="rh-raster">
+      <div class="rh-veld rh-veld--klein"><label for={`${uid}-a`}>{T.aanschaf}</label><input type="number" id={`${uid}-a`} data-in="aanschaf" min="0" step="500" value="50000" inputmode="numeric" /></div>
+      <div class="rh-veld rh-veld--klein"><label for={`${uid}-r`}>{T.rest}</label><input type="number" id={`${uid}-r`} data-in="rest" min="0" step="500" value="5000" inputmode="numeric" /></div>
+      <div class="rh-veld rh-veld--klein"><label for={`${uid}-j`}>{T.jaren}</label><input type="number" id={`${uid}-j`} data-in="jaren" min="1" max="60" step="1" value="3" inputmode="numeric" /></div>
+      <div class="rh-veld rh-veld--klein"><label for={`${uid}-m`}>{T.maand}</label>
+        <select id={`${uid}-m`} data-in="maand">{maanden.map((m, i) => <option value={i + 1}>{m}</option>)}</select>
+      </div>
+      <div class="rh-veld rh-veld--klein" data-blok="bodem" hidden><label for={`${uid}-b`}>{T.bodem}</label><input type="number" id={`${uid}-b`} data-in="bodem" min="0" step="5000" value="300000" inputmode="numeric" /></div>
+    </div>
+    <p class="rh-veld__hint">{T.klein}</p>
+  </div>
+
+  <div class="rekenhulp__uitkomst" aria-live="polite">
+    <table class="rh-tabel">
+      <tbody>
+        <tr><th scope="row">{T.perJaar}</th><td data-uit="perJaar"></td></tr>
+        <tr><th scope="row">{T.fiscaalMax}</th><td data-uit="max"></td></tr>
+        <tr><th scope="row">{T.bodemLabel}</th><td data-uit="bodem"></td></tr>
+      </tbody>
+    </table>
+    <p class="rh-toelichting" data-uit="oordeel"></p>
+    <div class="rh-schema">
+      <table class="rh-tabel rh-tabel--schema">
+        <thead><tr><th scope="col">{T.kolJaar}</th><th scope="col">{T.kolC}</th><th scope="col">{T.kolBC}</th><th scope="col">{T.kolF}</th><th scope="col">{T.kolBF}</th></tr></thead>
+        <tbody data-rijen></tbody>
+      </table>
+    </div>
+  </div>
+
+  <p class="rekenhulp__disclaimer">{ALGEMENE_GRONDSLAGEN[taal]} {T.disclaimer}</p>
+</section>
+
+<style>
+  .rekenhulp select { width: 100%; padding: 10px 12px; border: 1px solid var(--rand-2); border-radius: 10px; font: inherit; background: var(--wit); }
+  .rh-schema { overflow-x: auto; margin-top: 16px; max-height: 420px; overflow-y: auto; }
+  .rekenhulp .rh-tabel--schema th, .rekenhulp .rh-tabel--schema td { text-align: right; white-space: nowrap; padding-left: 12px; }
+  .rekenhulp .rh-tabel--schema th:first-child, .rekenhulp .rh-tabel--schema td:first-child { text-align: left; padding-left: 0; }
+  .rekenhulp :global(td.is-afwijkend) { color: var(--petrol-dark); font-weight: 700; }
+</style>
+
+<script>
+  import { afschrijving, type SoortActief } from '../../lib/rekenhulpen/structuren';
+  import { euro, type Taal } from '../../lib/rekenhulpen/taal';
+
+  document.querySelectorAll<HTMLElement>('[data-rekenhulp="afschrijving"]').forEach((el) => {
+    const taal = (el.dataset.taal ?? 'nl') as Taal;
+    const t = JSON.parse(el.dataset.t ?? '{}');
+    const e0 = (n: number) => euro(taal, n, 0);
+    const zet = (k: string, v: string) => (el.querySelector<HTMLElement>(`[data-uit="${k}"]`)!.textContent = v);
+    const num = (k: string) => Number(el.querySelector<HTMLInputElement | HTMLSelectElement>(`[data-in="${k}"]`)!.value) || 0;
+    function update() {
+      const soort = el.querySelector<HTMLInputElement>('input[name$="-soort"]:checked')!.value as SoortActief;
+      el.querySelector<HTMLElement>('[data-blok="bodem"]')!.hidden = soort !== 'gebouw';
+      const u = afschrijving({ soort, aanschaf: num('aanschaf'), restwaarde: num('rest'), jaren: num('jaren') || 1, startmaand: num('maand') || 1, bodemwaarde: num('bodem') });
+      zet('perJaar', e0(u.perJaar));
+      zet('max', u.fiscaalMaxPerJaar === null ? t.geenMax : e0(u.fiscaalMaxPerJaar));
+      zet('bodem', e0(u.fiscaleBodem));
+      zet('oordeel', u.beperkt ? t.beperkt : t.gelijk);
+      const tbody = el.querySelector<HTMLElement>('[data-rijen]')!;
+      tbody.replaceChildren();
+      for (const r of u.rijen) {
+        const tr = document.createElement('tr');
+        const cel = (v: string, afw = false) => {
+          const td = document.createElement('td');
+          td.textContent = v;
+          if (afw) td.classList.add('is-afwijkend');
+          return td;
+        };
+        const afw = Math.abs(r.commercieel - r.fiscaal) > 0.005;
+        tr.append(cel(String(r.jaar)), cel(e0(r.commercieel)), cel(e0(r.boekwaardeCommercieel)), cel(e0(r.fiscaal), afw), cel(e0(r.boekwaardeFiscaal), afw));
+        tbody.append(tr);
+      }
+    }
+    el.querySelectorAll('input, select').forEach((i) => i.addEventListener('input', update));
+    update();
+  });
+</script>

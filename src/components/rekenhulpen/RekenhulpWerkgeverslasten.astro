@@ -1,0 +1,299 @@
+---
+/**
+ * Rekenhulp "Werkgeverslasten": indicatieve totale personeelskosten per werknemer.
+ * Herbruikbaar (artikel én sectie Hulpmiddelen). Berekening volledig in de browser,
+ * geen opslag of tracking. Zelfde rekenkern als de kostengrafiek in het artikel. Drietalig.
+ */
+import '../../styles/rekenhulp.css';
+import { ALGEMENE_GRONDSLAGEN } from '../../lib/rekenhulpen/register';
+import type { Taal } from '../../lib/rekenhulpen/taal';
+
+interface Props {
+  jaar?: 2026 | 2027;
+  bruto?: number;
+  taal?: Taal;
+}
+const { jaar = 2027, bruto = 3000, taal = 'nl' } = Astro.props;
+const uid = `wg-${Math.random().toString(36).slice(2, 8)}`;
+const T = {
+  nl: {
+    soort: 'Rekenhulp', titel: 'Berekening werkgeverslasten: wat kost een werknemer?', jaar: 'Belastingjaar', voorlopig: 'voorlopig',
+    bruto: 'Bruto maandsalaris', awf: 'Arbeidsovereenkomst / AWf-premie', awfLaag: 'Lage premie (vast contract)', awfHoog: 'Hoge premie (tijdelijk of oproep)',
+    aof: 'Omvang werkgever / Aof-premie', aofLaag: 'Kleine werkgever', aofHoog: 'Middelgrote of grote werkgever',
+    vg: 'Vakantiegeld (%)', whk: 'Whk-premie (%)', pensioen: 'Werkgeversbijdrage pensioen p/m (€)', overig: 'Overige personeelskosten p/m (€)', aantal: 'Aantal werknemers met deze beloning',
+    totaalMaand: 'Totale kosten per werknemer per maand', opslag: 'Boven op het bruto maandsalaris', caption: 'Kosten per werknemer per maand',
+    groepen: ['Brutosalaris', 'Vakantiegeld', 'Werkgeverspremies', 'Pensioen', 'Overige kosten'],
+    disclaimer: 'Deze rekenhulp geeft een indicatie op basis van de vermelde uitgangspunten en is geen persoonlijk advies. Er worden geen gegevens opgeslagen of verzonden.',
+    grondslagen: 'Uitgangspunten en gebruikte premies',
+    punten: [
+      'Vereenvoudigd begrotingsmodel voor een werknemer die het hele jaar in dienst is en verzekerd is voor de werknemersverzekeringen.',
+      'Premies berekend over brutosalaris plus vakantiegeld, verwerkt als maandelijkse reservering. In de praktijk worden premies over vakantiegeld berekend bij uitbetaling.',
+      'Alle premies tot het maximumpremieloon; daarboven is geen premie verschuldigd.',
+      'De lage AWf-premie geldt alleen bij een schriftelijke arbeidsovereenkomst voor onbepaalde tijd die geen oproepovereenkomst is.',
+      'De Aof-premie voor kleine werkgevers geldt alleen als de totale premieloonsom onder de wettelijke grens blijft.',
+      'De premie Werkhervattingskas verschilt per werkgever; vul het percentage uit uw beschikking in.',
+      'Niet meegenomen: verschillen tussen fiscale loongrondslagen, pensioeninhoudingen bij de werknemer, bijzondere loonbestanddelen, eindejaarsuitkeringen, loonkostenvoordelen, subsidies en individuele verzekeringssituaties.',
+    ],
+    voorlopigNoot: 'De premies voor 2027 zijn gebaseerd op de Staatscourant (2026, nr. 42053) en de cijferbijlage loonheffingen van de Belastingdienst van 10 december 2026. Enkele cijfers worden eind 2026 definitief vastgesteld.',
+  },
+  en: {
+    soort: 'Calculator', titel: 'Calculate employer costs: what does an employee cost?', jaar: 'Tax year', voorlopig: 'provisional',
+    bruto: 'Gross monthly salary', awf: 'Employment contract / AWf contribution', awfLaag: 'Low contribution (permanent contract)', awfHoog: 'High contribution (fixed-term or on-call)',
+    aof: 'Employer size / Aof contribution', aofLaag: 'Small employer', aofHoog: 'Medium-sized or large employer',
+    vg: 'Holiday allowance (%)', whk: 'Whk contribution (%)', pensioen: 'Employer pension contribution per month (€)', overig: 'Other personnel costs per month (€)', aantal: 'Number of employees with this salary',
+    totaalMaand: 'Total costs per employee per month', opslag: 'On top of the gross monthly salary', caption: 'Costs per employee per month',
+    groepen: ['Gross salary', 'Holiday allowance', 'Employer contributions', 'Pension', 'Other costs'],
+    disclaimer: 'This calculator gives an indication based on the stated assumptions and is not personal advice. No data is stored or sent.',
+    grondslagen: 'Assumptions and contribution rates used',
+    punten: [
+      'Simplified budget model for an employee employed for the full year and insured under the employee insurance schemes.',
+      'Contributions calculated on gross salary plus holiday allowance, processed as a monthly accrual. In practice, contributions on holiday allowance are calculated when it is paid.',
+      'All contributions up to the maximum contribution wage; no contribution is payable above that.',
+      'The low AWf contribution only applies to a written permanent employment contract that is not an on-call contract.',
+      'The Aof contribution for small employers only applies if the total contribution wage bill stays below the statutory threshold.',
+      'The Return to Work Fund (Whk) contribution differs per employer; enter the percentage from your decision.',
+      'Not included: differences between taxable wage bases, pension deductions from the employee, special salary components, year-end bonuses, wage cost benefits, subsidies and individual insurance situations.',
+    ],
+    voorlopigNoot: 'The contributions for 2027 are based on the Government Gazette (Staatscourant 2026, no. 42053) and the payroll tax figures annex of the Dutch Tax and Customs Administration of 10 December 2026. Some figures will be finalised at the end of 2026.',
+  },
+  tr: {
+    soort: 'Hesaplama', titel: 'İşveren maliyeti hesaplama: bir çalışan ne kadara mal olur?', jaar: 'Vergi yılı', voorlopig: 'geçici',
+    bruto: 'Brüt aylık ücret', awf: 'İş sözleşmesi / AWf primi', awfLaag: 'Düşük prim (belirsiz süreli sözleşme)', awfHoog: 'Yüksek prim (belirli süreli veya çağrı üzerine)',
+    aof: 'İşveren büyüklüğü / Aof primi', aofLaag: 'Küçük işveren', aofHoog: 'Orta veya büyük işveren',
+    vg: 'Tatil parası (%)', whk: 'Whk primi (%)', pensioen: 'Aylık işveren emeklilik katkısı (€)', overig: 'Aylık diğer personel maliyetleri (€)', aantal: 'Bu ücreti alan çalışan sayısı',
+    totaalMaand: 'Çalışan başına aylık toplam maliyet', opslag: 'Brüt aylık ücretin üzerine', caption: 'Çalışan başına aylık maliyetler',
+    groepen: ['Brüt ücret', 'Tatil parası', 'İşveren primleri', 'Emeklilik', 'Diğer maliyetler'],
+    disclaimer: 'Bu hesaplama aracı belirtilen varsayımlara dayalı bir gösterge sunar ve kişisel tavsiye değildir. Hiçbir veri saklanmaz veya gönderilmez.',
+    grondslagen: 'Varsayımlar ve kullanılan prim oranları',
+    punten: [
+      'Yıl boyunca istihdam edilen ve çalışan sigortaları kapsamında sigortalı bir çalışan için basitleştirilmiş bütçe modeli.',
+      'Primler brüt ücret artı tatil parası üzerinden hesaplanır ve aylık karşılık olarak işlenir. Uygulamada tatil parası üzerinden primler ödeme sırasında hesaplanır.',
+      'Tüm primler azami prime esas ücrete kadar hesaplanır; bunun üzerinde prim ödenmez.',
+      'Düşük AWf primi yalnızca çağrı üzerine çalışma sözleşmesi olmayan, yazılı, belirsiz süreli bir iş sözleşmesinde geçerlidir.',
+      'Küçük işverenler için Aof primi yalnızca toplam prime esas ücret toplamı yasal sınırın altında kaldığında geçerlidir.',
+      'İşe Dönüş Fonu (Whk) primi işverene göre değişir; kararınızdaki oranı girin.',
+      'Dahil edilmeyenler: vergisel ücret matrahları arasındaki farklar, çalışandan yapılan emeklilik kesintileri, özel ücret bileşenleri, yıl sonu ödemeleri, ücret maliyeti avantajları, sübvansiyonlar ve bireysel sigorta durumları.',
+    ],
+    voorlopigNoot: '2027 primleri Resmî Gazete’ye (Staatscourant 2026, no. 42053) ve Hollanda Vergi Dairesi’nin 10 Aralık 2026 tarihli bordro vergisi rakam ekine dayanmaktadır. Bazı rakamlar 2026 sonunda kesinleşecektir.',
+  },
+}[taal];
+---
+
+<section class="rekenhulp" data-rekenhulp="werkgeverslasten" data-taal={taal} aria-labelledby={`${uid}-titel`}>
+  <div class="rekenhulp__kop">
+    <p class="rekenhulp__soort">{T.soort}</p>
+    <h3 id={`${uid}-titel`} class="rekenhulp__titel">{T.titel}</h3>
+  </div>
+
+  <fieldset class="rekenhulp__jaren">
+    <legend class="sr-only">{T.jaar}</legend>
+    <label><input type="radio" name={`${uid}-jaar`} value="2026" checked={jaar === 2026} /><span>2026</span></label>
+    <label><input type="radio" name={`${uid}-jaar`} value="2027" checked={jaar === 2027} /><span>2027 <small>({T.voorlopig})</small></span></label>
+  </fieldset>
+
+  <div class="rekenhulp__invoer">
+    <div class="rh-veld">
+      <label for={`${uid}-bruto`}>{T.bruto}</label>
+      <output for={`${uid}-bruto`} class="rh-veld__waarde rh-veld__waarde--groot" data-uit="bruto"></output>
+      <input type="range" id={`${uid}-bruto`} data-in="bruto" min="1500" max="10000" step="50" value={bruto} />
+    </div>
+
+    <div class="rh-raster">
+      <fieldset class="rh-keuze">
+        <legend>{T.awf}</legend>
+        <label><input type="radio" name={`${uid}-awf`} value="laag" checked /> {T.awfLaag}</label>
+        <label><input type="radio" name={`${uid}-awf`} value="hoog" /> {T.awfHoog}</label>
+      </fieldset>
+      <fieldset class="rh-keuze">
+        <legend>{T.aof}</legend>
+        <label><input type="radio" name={`${uid}-aof`} value="laag" checked /> {T.aofLaag}</label>
+        <label><input type="radio" name={`${uid}-aof`} value="hoog" /> {T.aofHoog}</label>
+      </fieldset>
+    </div>
+
+    <div class="rh-raster">
+      <div class="rh-veld rh-veld--klein">
+        <label for={`${uid}-vg`}>{T.vg}</label>
+        <input type="number" id={`${uid}-vg`} data-in="vg" min="0" max="20" step="0.5" value="8" inputmode="decimal" />
+      </div>
+      <div class="rh-veld rh-veld--klein">
+        <label for={`${uid}-whk`}>{T.whk}</label>
+        <input type="number" id={`${uid}-whk`} data-in="whk" min="0" max="10" step="0.01" value="1.50" inputmode="decimal" />
+      </div>
+      <div class="rh-veld rh-veld--klein">
+        <label for={`${uid}-pensioen`}>{T.pensioen}</label>
+        <input type="number" id={`${uid}-pensioen`} data-in="pensioen" min="0" step="10" value="200" inputmode="numeric" />
+      </div>
+      <div class="rh-veld rh-veld--klein">
+        <label for={`${uid}-overig`}>{T.overig}</label>
+        <input type="number" id={`${uid}-overig`} data-in="overig" min="0" step="10" value="100" inputmode="numeric" />
+      </div>
+    </div>
+
+    <div class="rh-veld">
+      <label for={`${uid}-aantal`}>{T.aantal}</label>
+      <output for={`${uid}-aantal`} class="rh-veld__waarde" data-uit="aantal"></output>
+      <input type="range" id={`${uid}-aantal`} data-in="aantal" min="1" max="50" step="1" value="1" />
+    </div>
+  </div>
+
+  <div class="rekenhulp__uitkomst" aria-live="polite">
+    <div class="rh-kern">
+      <div>
+        <p class="rh-kern__label">{T.totaalMaand}</p>
+        <p class="rh-kern__bedrag" data-uit="totaalMaand"></p>
+      </div>
+      <div>
+        <p class="rh-kern__label">{T.opslag}</p>
+        <p class="rh-kern__bedrag rh-kern__bedrag--zacht" data-uit="opslag"></p>
+      </div>
+    </div>
+
+    <div class="rh-stapel" aria-hidden="true">
+      {T.groepen.map((_, i) => <span class={`kl-${i}`} data-stapel={i} />)}
+    </div>
+    <ul class="rh-legenda" aria-hidden="true">
+      {T.groepen.map((k, i) => <li><i class={`kl-${i}`} />{k}</li>)}
+    </ul>
+
+    <table class="rh-tabel">
+      <caption class="sr-only">{T.caption}</caption>
+      <tbody data-uit="posten"></tbody>
+    </table>
+
+    <div class="rh-verschil">
+      <p class="rh-kern__label" data-uit="jaarlabel"></p>
+      <p class="rh-verschil__bedrag" data-uit="totaalJaarAlle"></p>
+      <p class="rh-verschil__tekst" data-uit="jaartekst"></p>
+    </div>
+  </div>
+
+  <p class="rekenhulp__disclaimer">
+    {ALGEMENE_GRONDSLAGEN[taal]}{' '}{T.disclaimer}
+  </p>
+
+  <details class="rekenhulp__uitgangspunten">
+    <summary>{T.grondslagen} <span data-uit="jaarvermelding"></span></summary>
+    <ul>{T.punten.map((p) => <li>{p}</li>)}</ul>
+    <dl class="rh-cijfers" data-uit="cijfers"></dl>
+    <p class="rh-voorlopig" data-uit="voorlopig" hidden>{T.voorlopigNoot}</p>
+  </details>
+</section>
+
+<script>
+  import { bereken, groepeer, PREMIES, type Jaar } from '../../lib/rekenhulpen/werkgeverslasten';
+  import { formatters, type Taal } from '../../lib/rekenhulpen/taal';
+
+  const TEKST = {
+    nl: {
+      posten: { bruto: 'Brutosalaris', vg: 'Vakantiegeld', awf: 'AWf-premie', aof: 'Aof-premie', wko: 'Opslag Wet kinderopvang', whk: 'Werkhervattingskas', zvw: 'Werkgeversheffing Zvw', pensioen: 'Werkgeversbijdrage pensioen', overig: 'Overige personeelskosten' } as Record<string, string>,
+      totaal: 'Totaal per werknemer per maand',
+      jaarlabel: (n: number) => `Totale jaarlijkse personeelskosten voor ${n} ${n === 1 ? 'werknemer' : 'werknemers'}`,
+      perWerknemer: (b: string) => `${b} per werknemer per jaar. `,
+      plafond: (b: string) => `Premies berekend tot het maximumpremieloon van ${b} per jaar.`,
+      voorlopig: 'voorlopig',
+      rijen: (p: (f: number) => string, e: (n: number) => string, x: typeof PREMIES[Jaar]): [string, string][] => [
+        ['AWf-premie', `laag ${p(x.awf.laag)}, hoog ${p(x.awf.hoog)}`],
+        ['Aof-premie', `kleine werkgever ${p(x.aof.laag)}, middelgroot/groot ${p(x.aof.hoog)}`],
+        ['Opslag Wet kinderopvang', p(x.wko)],
+        ['Werkgeversheffing Zvw', p(x.zvw)],
+        ['Maximumpremieloon', `${e(x.maxPremieloon)} per jaar`],
+        ['Whk-premie', 'zelf in te vullen (verschilt per werkgever)'],
+      ],
+    },
+    en: {
+      posten: { bruto: 'Gross salary', vg: 'Holiday allowance', awf: 'AWf contribution', aof: 'Aof contribution', wko: 'Childcare Act surcharge', whk: 'Return to Work Fund', zvw: 'Employer’s Zvw levy', pensioen: 'Employer pension contribution', overig: 'Other personnel costs' } as Record<string, string>,
+      totaal: 'Total per employee per month',
+      jaarlabel: (n: number) => `Total annual personnel costs for ${n} ${n === 1 ? 'employee' : 'employees'}`,
+      perWerknemer: (b: string) => `${b} per employee per year. `,
+      plafond: (b: string) => `Contributions calculated up to the maximum contribution wage of ${b} per year.`,
+      voorlopig: 'provisional',
+      rijen: (p: (f: number) => string, e: (n: number) => string, x: typeof PREMIES[Jaar]): [string, string][] => [
+        ['AWf contribution', `low ${p(x.awf.laag)}, high ${p(x.awf.hoog)}`],
+        ['Aof contribution', `small employer ${p(x.aof.laag)}, medium-sized/large ${p(x.aof.hoog)}`],
+        ['Childcare Act surcharge', p(x.wko)],
+        ['Employer’s Zvw levy', p(x.zvw)],
+        ['Maximum contribution wage', `${e(x.maxPremieloon)} per year`],
+        ['Whk contribution', 'enter yourself (differs per employer)'],
+      ],
+    },
+    tr: {
+      posten: { bruto: 'Brüt ücret', vg: 'Tatil parası', awf: 'AWf primi', aof: 'Aof primi', wko: 'Çocuk Bakımı Yasası ek primi', whk: 'İşe Dönüş Fonu', zvw: 'Zvw işveren katkısı', pensioen: 'İşverenin emeklilik katkısı', overig: 'Diğer personel maliyetleri' } as Record<string, string>,
+      totaal: 'Çalışan başına aylık toplam',
+      jaarlabel: (n: number) => `${n} çalışan için yıllık toplam personel maliyeti`,
+      perWerknemer: (b: string) => `Çalışan başına yıllık ${b}. `,
+      plafond: (b: string) => `Primler yıllık ${b} tutarındaki azami prime esas ücrete kadar hesaplanmıştır.`,
+      voorlopig: 'geçici',
+      rijen: (p: (f: number) => string, e: (n: number) => string, x: typeof PREMIES[Jaar]): [string, string][] => [
+        ['AWf primi', `düşük ${p(x.awf.laag)}, yüksek ${p(x.awf.hoog)}`],
+        ['Aof primi', `küçük işveren ${p(x.aof.laag)}, orta/büyük ${p(x.aof.hoog)}`],
+        ['Çocuk Bakımı Yasası ek primi', p(x.wko)],
+        ['Zvw işveren katkısı', p(x.zvw)],
+        ['Azami prime esas ücret', `yıllık ${e(x.maxPremieloon)}`],
+        ['Whk primi', 'kendiniz girin (işverene göre değişir)'],
+      ],
+    },
+  };
+  const num = (el: HTMLInputElement) => Math.max(0, Number(String(el.value).replace(',', '.')) || 0);
+
+  document.querySelectorAll<HTMLElement>('[data-rekenhulp="werkgeverslasten"]').forEach((el) => {
+    const taal = (el.dataset.taal ?? 'nl') as Taal;
+    const W = TEKST[taal];
+    const { euro0, euro2, pct } = formatters(taal);
+    const q = <T extends Element>(s: string) => el.querySelector<T>(s)!;
+    const zet = (k: string, v: string) => el.querySelectorAll<HTMLElement>(`[data-uit="${k}"]`).forEach((n) => (n.textContent = v));
+    const keuze = (naam: string) => el.querySelector<HTMLInputElement>(`input[name$="-${naam}"]:checked`)!.value;
+    const inp = (k: string) => q<HTMLInputElement>(`[data-in="${k}"]`);
+
+    const vul = (input: HTMLInputElement) => {
+      const min = Number(input.min), max = Number(input.max);
+      input.style.setProperty('--vul', `${((Number(input.value) - min) / (max - min)) * 100}%`);
+    };
+
+    function update() {
+      const jaar = Number(keuze('jaar')) as Jaar;
+      const p = PREMIES[jaar];
+      const aantal = Number(inp('aantal').value);
+      const u = bereken({
+        jaar,
+        brutoMaand: Number(inp('bruto').value),
+        awf: keuze('awf') as 'laag' | 'hoog',
+        aof: keuze('aof') as 'laag' | 'hoog',
+        vakantiegeld: num(inp('vg')) / 100,
+        whk: num(inp('whk')) / 100,
+        pensioenMaand: num(inp('pensioen')),
+        overigMaand: num(inp('overig')),
+        aantal,
+      });
+      [inp('bruto'), inp('aantal')].forEach(vul);
+      zet('bruto', euro2(Number(inp('bruto').value)));
+      zet('aantal', String(aantal));
+      zet('totaalMaand', euro2(u.totaalMaand));
+      zet('opslag', pct(u.opslag, 1));
+
+      const groepen = groepeer(u);
+      const som = groepen.reduce((s, g) => s + g.bedrag, 0) || 1;
+      groepen.forEach((g, i) => (q<HTMLElement>(`[data-stapel="${i}"]`).style.width = `${(g.bedrag / som) * 100}%`));
+
+      const label = (key: string) => {
+        const t = u.tarieven as Record<string, number>;
+        const l = W.posten[key] ?? key;
+        return key in t ? `${l} (${pct(t[key])})` : l;
+      };
+      q<HTMLElement>('[data-uit="posten"]').innerHTML =
+        u.posten.map((x) => `<tr><th scope="row">${label(x.sleutel)}</th><td>${euro2(x.bedrag)}</td></tr>`).join('') +
+        `<tr class="rh-tabel__nadruk"><th scope="row">${W.totaal}</th><td>${euro2(u.totaalMaand)}</td></tr>`;
+
+      zet('jaarlabel', W.jaarlabel(aantal));
+      zet('totaalJaarAlle', euro2(u.totaalJaarAlle));
+      zet('jaartekst', (aantal > 1 ? W.perWerknemer(euro0(u.totaalJaar)) : '') + (u.geplafonneerd ? W.plafond(euro0(p.maxPremieloon)) : ''));
+      zet('jaarvermelding', p.voorlopig ? `${jaar} (${W.voorlopig})` : String(jaar));
+      q<HTMLElement>('[data-uit="cijfers"]').innerHTML = W.rijen((f) => pct(f), euro0, p).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+      q<HTMLElement>('[data-uit="voorlopig"]').hidden = !p.voorlopig;
+    }
+
+    el.querySelectorAll('input').forEach((i) => i.addEventListener('input', update));
+    update();
+  });
+</script>
+

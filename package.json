@@ -1,0 +1,33 @@
+{
+  "name": "prudens-website",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "storyblok:setup": "node scripts/storyblok-setup.mjs",
+    "test:hulpmiddelen": "tsx scripts/test-hulpmiddelen.ts"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.8",
+    "@astrojs/vercel": "^12.0.1",
+    "@fontsource/cormorant-garamond": "^5.3.1",
+    "@fontsource/nunito-sans": "^5.3.1",
+    "@storyblok/api-client": "^1.0.0",
+    "@storyblok/astro": "^11.0.1",
+    "astro": "^7.5.1",
+    "marked": "^18.4.1"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3",
+    "yaml": "^2.9.1"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

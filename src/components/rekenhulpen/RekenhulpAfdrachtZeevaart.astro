@@ -1,0 +1,92 @@
+---
+/** Tool "Berekening afdrachtvermindering zeevaart". Berekening in de browser; drietalig. */
+import '../../styles/rekenhulp.css';
+import { ALGEMENE_GRONDSLAGEN } from '../../lib/rekenhulpen/register';
+import type { Taal } from '../../lib/rekenhulpen/taal';
+interface Props { taal?: Taal }
+const { taal = 'nl' } = Astro.props;
+const uid = `zvt-${Math.random().toString(36).slice(2, 8)}`;
+const T = {
+  nl: {
+    soort: 'Rekenhulp', titel: 'Berekening afdrachtvermindering zeevaart', intro: 'Bereken hoeveel u als werkgever minder loonbelasting en premie volksverzekeringen afdraagt voor zeevarenden op een zeeschip onder Nederlandse vlag.',
+    eer: 'Loon per jaar van zeevarenden die in Nederland, de EU of de EER wonen (40%)', overig: 'Loon per jaar van overige zeevarenden die loonbelasting of premie volksverzekeringen verschuldigd zijn (10%)', afdracht: 'Af te dragen loonbelasting en premie volksverzekeringen per jaar voor deze zeevarenden',
+    afdrachtHint: 'De afdrachtvermindering verlaagt de af te dragen loonbelasting en premie volksverzekeringen, niet verder dan nul. Werknemersverzekeringen en de werkgeversheffing Zvw vallen er niet onder.',
+    totaal: 'Afdrachtvermindering', vEer: 'Vermindering 40%', vOverig: 'Vermindering 10%', toegepast: 'Toegepast (niet meer dan de afdracht)', rest: 'Nog af te dragen loonbelasting en premie volksverzekeringen',
+    beperkt: 'De berekende vermindering is hoger dan de af te dragen loonbelasting en premie volksverzekeringen; de vermindering geldt tot de afdracht nul is.',
+    voorwaarden: 'Voorwaarden: het schip valt onder de Wet bemanning zeeschepen, mag de Nederlandse vlag voeren en wordt grotendeels op zee ingezet voor internationaal vervoer, exploratie van natuurlijke rijkdommen, sleep- en hulpverlening of baggeren. Bij sleep- en baggerschepen telt alleen het loon voor die werkzaamheden op zee. Loon waarvoor de S&O-afdrachtvermindering geldt, telt niet mee. Bemanningslijsten en zeebrieven moeten worden bewaard.',
+    disclaimer: 'Uitgangspunten: tekst van de Wet vermindering afdracht loonbelasting en premie voor de volksverzekeringen geldend vanaf 1 januari 2026; de tool rekent op jaarbasis, terwijl de afdrachtvermindering per aangiftetijdvak wordt toegepast. Niet meegenomen: de uitbreiding naar zeevarenden op schepen onder een andere EU- of EER-vlag (art. 1 lid 3), zeilschepen, loodsvaartuigen en havensleepdiensten. De percentages kunnen bij ministeriële regeling per kwartaal worden gewijzigd. Er worden geen gegevens opgeslagen of verzonden.',
+  },
+  en: {
+    soort: 'Calculator', titel: 'Calculate the maritime payroll tax reduction (afdrachtvermindering zeevaart)', intro: 'Calculate how much less wage tax and national insurance contributions you pay as an employer for seafarers on a sea-going vessel under the Dutch flag.',
+    eer: 'Annual wages of seafarers living in the Netherlands, the EU or the EEA (40%)', overig: 'Annual wages of other seafarers liable to wage tax or national insurance contributions (10%)', afdracht: 'Wage tax and national insurance contributions payable per year for these seafarers',
+    afdrachtHint: 'The reduction lowers the wage tax and national insurance contributions payable, but not below zero. Employee insurance contributions and the employer’s Zvw levy are not covered.',
+    totaal: 'Payroll tax reduction', vEer: 'Reduction 40%', vOverig: 'Reduction 10%', toegepast: 'Applied (not more than the amount payable)', rest: 'Wage tax and national insurance still payable',
+    beperkt: 'The calculated reduction exceeds the wage tax and national insurance contributions payable; the reduction applies until the amount payable is zero.',
+    voorwaarden: 'Conditions: the ship falls under the Seagoing Vessels (Manning) Act, may fly the Dutch flag and is mainly used at sea for international transport, exploration of natural resources, towing and salvage or dredging. For tugs and dredgers only the wages for those activities at sea count. Wages covered by the R&D payroll tax reduction do not count. Crew lists and sea letters must be kept.',
+    disclaimer: 'Assumptions: text of the Payroll Tax and National Insurance Contributions (Reduction) Act in force from 1 January 2026; the tool calculates annually, whereas the reduction is applied per return period. Not included: the extension to seafarers on ships under another EU or EEA flag (art. 1(3)), sailing ships, pilot vessels and harbour towage. The percentages may be changed per quarter by ministerial regulation. No data is stored or sent.',
+  },
+  tr: {
+    soort: 'Hesaplama', titel: 'Denizcilik bordro vergisi indirimi (afdrachtvermindering zeevaart) hesaplama', intro: 'Hollanda bayraklı bir deniz gemisindeki gemi adamları için işveren olarak ne kadar daha az ücret vergisi ve ulusal sigorta primi ödediğinizi hesaplayın.',
+    eer: 'Hollanda’da, AB’de veya AEA’da yaşayan gemi adamlarının yıllık ücretleri (%40)', overig: 'Ücret vergisi veya ulusal sigorta primi ödemekle yükümlü diğer gemi adamlarının yıllık ücretleri (%10)', afdracht: 'Bu gemi adamları için yıllık ödenecek ücret vergisi ve ulusal sigorta primleri',
+    afdrachtHint: 'İndirim ödenecek ücret vergisi ve ulusal sigorta primlerini azaltır, ancak sıfırın altına düşürmez. Çalışan sigortaları ve işverenin Zvw payı kapsam dışıdır.',
+    totaal: 'Bordro vergisi indirimi', vEer: '%40 indirim', vOverig: '%10 indirim', toegepast: 'Uygulanan (ödenecek tutardan fazla değil)', rest: 'Hâlâ ödenecek ücret vergisi ve ulusal sigorta primi',
+    beperkt: 'Hesaplanan indirim, ödenecek ücret vergisi ve ulusal sigorta primlerinden yüksektir; indirim, ödenecek tutar sıfır olana kadar uygulanır.',
+    voorwaarden: 'Koşullar: gemi Deniz Gemileri Mürettebat Kanunu kapsamındadır, Hollanda bayrağı taşıyabilir ve büyük ölçüde denizde uluslararası taşımacılık, doğal kaynak araştırması, römorkaj ve kurtarma veya tarama için kullanılır. Römorkör ve tarama gemilerinde yalnızca denizdeki bu faaliyetlere ait ücretler sayılır. Ar-Ge bordro indirimine tabi ücretler sayılmaz. Mürettebat listeleri ve gemi belgeleri saklanmalıdır.',
+    disclaimer: 'Varsayımlar: 1 Ocak 2026’dan itibaren yürürlükte olan Ücret Vergisi ve Ulusal Sigorta Primi İndirimi Kanunu metni; araç yıllık bazda hesaplar, indirim ise beyan dönemi başına uygulanır. Dikkate alınmayanlar: başka bir AB veya AEA bayrağı taşıyan gemilerdeki gemi adamlarına genişletme (md. 1(3)), yelkenli gemiler, kılavuz tekneleri ve liman römorkajı. Oranlar bakanlık düzenlemesiyle çeyrek bazında değiştirilebilir. Hiçbir veri saklanmaz veya gönderilmez.',
+  },
+}[taal];
+---
+
+<section class="rekenhulp" data-rekenhulp="afdracht-zeevaart" data-taal={taal} aria-labelledby={`${uid}-titel`}>
+  <div class="rekenhulp__kop">
+    <p class="rekenhulp__soort">{T.soort}</p>
+    <h3 id={`${uid}-titel`} class="rekenhulp__titel">{T.titel}</h3>
+    <p class="rh-inleiding">{T.intro}</p>
+  </div>
+
+  <div class="rekenhulp__invoer">
+    <div class="rh-veld rh-veld--klein"><label for={`${uid}-e`}>{T.eer}</label><input type="number" id={`${uid}-e`} data-in="eer" min="0" step="10000" value="600000" inputmode="numeric" /></div>
+    <div class="rh-veld rh-veld--klein"><label for={`${uid}-o`}>{T.overig}</label><input type="number" id={`${uid}-o`} data-in="overig" min="0" step="10000" value="400000" inputmode="numeric" /></div>
+    <div class="rh-veld rh-veld--klein"><label for={`${uid}-a`}>{T.afdracht}</label><input type="number" id={`${uid}-a`} data-in="afdracht" min="0" step="5000" value="260000" inputmode="numeric" /><p class="rh-veld__hint">{T.afdrachtHint}</p></div>
+  </div>
+
+  <div class="rekenhulp__uitkomst" aria-live="polite">
+    <p class="rh-kern__label">{T.totaal}</p>
+    <p class="rh-kern__bedrag" data-uit="toegepast2"></p>
+    <table class="rh-tabel">
+      <tbody>
+        <tr><th scope="row">{T.vEer}</th><td data-uit="vEer"></td></tr>
+        <tr><th scope="row">{T.vOverig}</th><td data-uit="vOverig"></td></tr>
+        <tr><th scope="row">{T.toegepast}</th><td data-uit="toegepast"></td></tr>
+        <tr class="rh-tabel__nadruk"><th scope="row">{T.rest}</th><td data-uit="rest"></td></tr>
+      </tbody>
+    </table>
+    <p class="rh-voorlopig" data-uit="beperkt" hidden>{T.beperkt}</p>
+    <p class="rh-toelichting">{T.voorwaarden}</p>
+  </div>
+
+  <p class="rekenhulp__disclaimer">{ALGEMENE_GRONDSLAGEN[taal]} {T.disclaimer}</p>
+</section>
+
+<script>
+  import { afdrachtverminderingZeevaart } from '../../lib/rekenhulpen/scheepvaart';
+  import { euro, type Taal } from '../../lib/rekenhulpen/taal';
+
+  document.querySelectorAll<HTMLElement>('[data-rekenhulp="afdracht-zeevaart"]').forEach((el) => {
+    const taal = (el.dataset.taal ?? 'nl') as Taal;
+    const e0 = (n: number) => euro(taal, n, 0);
+    const zet = (k: string, v: string) => (el.querySelector<HTMLElement>(`[data-uit="${k}"]`)!.textContent = v);
+    const num = (k: string) => Number(el.querySelector<HTMLInputElement>(`[data-in="${k}"]`)!.value) || 0;
+    function update() {
+      const u = afdrachtverminderingZeevaart({ loonEer: num('eer'), loonOverig: num('overig'), afdracht: num('afdracht') });
+      zet('toegepast2', e0(u.toegepast));
+      zet('vEer', e0(u.verminderingEer));
+      zet('vOverig', e0(u.verminderingOverig));
+      zet('toegepast', e0(u.toegepast));
+      zet('rest', e0(u.nogAfTeDragen));
+      el.querySelector<HTMLElement>('[data-uit="beperkt"]')!.hidden = !u.beperkt;
+    }
+    el.querySelectorAll('input').forEach((i) => i.addEventListener('input', update));
+    update();
+  });
+</script>

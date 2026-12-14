@@ -1,0 +1,163 @@
+---
+/**
+ * Visuele kaarten bij het tonnageregime-artikel, berekend met dezelfde rekenkern als de tools.
+ * - management: reguliere tonnagewinst tegenover kwalificerend scheepsmanagement (vermindering 75%)
+ * - aansluiting: commerciële winst tegenover forfaitaire fiscale tonnagewinst
+ */
+import { schip, vpb } from '../../lib/rekenhulpen/tonnage';
+import { euro, pct, getal, type Taal } from '../../lib/rekenhulpen/taal';
+
+interface Props {
+  variant: 'management' | 'aansluiting';
+  nt?: number;
+  dagen?: number;
+  commercieel?: number;
+  taal?: Taal;
+}
+const { variant, nt = 20_000, dagen = 365, commercieel = 1_000_000, taal = 'nl' } = Astro.props;
+const basis = { nt, dagen, aandeel: 1, verlaagd: true };
+const regulier = schip({ ...basis, management: false }).winst;
+const management = schip({ ...basis, management: true }).winst;
+const euro0 = (n: number) => euro(taal, n);
+const pct2 = (n: number) => pct(taal, n, 2);
+const ntTekst = getal(taal, nt);
+const p25 = pct(taal, 0.25, 0);
+const p75 = pct(taal, 0.75, 0);
+const breedte = Math.max(1.5, (regulier / commercieel) * 100);
+const W = {
+  nl: {
+    mBoven: `Scheepsmanagementfaciliteit · voorbeeld schip van ${ntTekst} nettoton · ${dagen} dagen`,
+    regulier: 'Reguliere tonnagewinst', management: 'Kwalificerend scheepsmanagement',
+    belastbaar: 'Belastbare tonnagewinst', vermindering: 'Wettelijke vermindering',
+    vpbRegulier: 'Indicatieve Vpb regulier', vpbManagement: 'Indicatieve Vpb scheepsmanagement',
+    mNoot: 'Uitsluitend bij toepassing van de bijzondere wettelijke regeling voor volledig technisch en bemanningsbeheer voor een ander. Vpb tegen 19%, zonder overige resultaten.',
+    aTitel: 'Commerciële en fiscale winstverantwoording',
+    aBoven: `Illustratieve rederij met een schip van ${ntTekst} nettoton en een commerciële winst van ${euro0(commercieel)}`,
+    commercieel: 'Commerciële winst vóór belasting (jaarrekening)', fiscaal: 'Forfaitaire fiscale tonnagewinst (aangifte)',
+    actueel: 'Actuele vennootschapsbelasting', druk: 'Effectieve belastingdruk',
+    aNoot: 'De commerciële winst blijft volledig zichtbaar in de jaarrekening. Alleen de kwalificerende fiscale winst wordt vervangen door de forfaitaire tonnagewinst.',
+    bM: `Schip van ${ntTekst} nettoton, ${dagen} dagen: reguliere tonnagewinst ${euro0(regulier)}, bij kwalificerend scheepsmanagement ${euro0(management)} (25%). Indicatieve Vpb ${euro0(vpb(regulier))} tegenover ${euro0(vpb(management))}.`,
+    bA: `Commerciële winst vóór belasting ${euro0(commercieel)} tegenover een forfaitaire fiscale tonnagewinst van ${euro0(regulier)}; actuele Vpb ${euro0(vpb(regulier))}, effectieve druk ${pct2(vpb(regulier) / commercieel)}.`,
+  },
+  en: {
+    mBoven: `Ship management facility · example ship of ${ntTekst} net tons · ${dagen} days`,
+    regulier: 'Regular tonnage profit', management: 'Qualifying ship management',
+    belastbaar: 'Taxable tonnage profit', vermindering: 'Statutory reduction',
+    vpbRegulier: 'Indicative CIT, regular', vpbManagement: 'Indicative CIT, ship management',
+    mNoot: 'Only when the special statutory rule for full technical and crew management on behalf of another party applies. CIT at 19%, without other results.',
+    aTitel: 'Commercial and taxable profit reporting',
+    aBoven: `Illustrative shipping company with a ship of ${ntTekst} net tons and a commercial profit of ${euro0(commercieel)}`,
+    commercieel: 'Commercial profit before tax (annual accounts)', fiscaal: 'Fixed taxable tonnage profit (tax return)',
+    actueel: 'Current corporate income tax', druk: 'Effective tax burden',
+    aNoot: 'The commercial profit remains fully visible in the annual accounts. Only the qualifying taxable profit is replaced by the fixed tonnage profit.',
+    bM: `Ship of ${ntTekst} net tons, ${dagen} days: regular tonnage profit ${euro0(regulier)}, with qualifying ship management ${euro0(management)} (25%). Indicative CIT ${euro0(vpb(regulier))} versus ${euro0(vpb(management))}.`,
+    bA: `Commercial profit before tax ${euro0(commercieel)} versus a fixed taxable tonnage profit of ${euro0(regulier)}; current CIT ${euro0(vpb(regulier))}, effective burden ${pct2(vpb(regulier) / commercieel)}.`,
+  },
+  tr: {
+    mBoven: `Gemi yönetimi kolaylığı · ${ntTekst} net tonluk örnek gemi · ${dagen} gün`,
+    regulier: 'Olağan tonaj kârı', management: 'Nitelikli gemi yönetimi',
+    belastbaar: 'Vergiye tabi tonaj kârı', vermindering: 'Yasal indirim',
+    vpbRegulier: 'Gösterge niteliğinde kurumlar vergisi, olağan', vpbManagement: 'Gösterge niteliğinde kurumlar vergisi, gemi yönetimi',
+    mNoot: 'Yalnızca başka bir taraf adına tam teknik ve mürettebat yönetimine ilişkin özel yasal düzenleme uygulandığında. Kurumlar vergisi %19, başka sonuç olmaksızın.',
+    aTitel: 'Ticari ve vergisel kârın raporlanması',
+    aBoven: `${ntTekst} net tonluk bir gemiye ve ${euro0(commercieel)} ticari kâra sahip örnek armatör`,
+    commercieel: 'Vergi öncesi ticari kâr (yıllık hesaplar)', fiscaal: 'Götürü vergisel tonaj kârı (beyanname)',
+    actueel: 'Cari kurumlar vergisi', druk: 'Efektif vergi yükü',
+    aNoot: 'Ticari kâr yıllık hesaplarda tamamen görünür kalır. Yalnızca nitelikli vergisel kâr götürü tonaj kârıyla ikame edilir.',
+    bM: `${ntTekst} net tonluk gemi, ${dagen} gün: olağan tonaj kârı ${euro0(regulier)}, nitelikli gemi yönetiminde ${euro0(management)} (%25). Gösterge niteliğinde kurumlar vergisi ${euro0(vpb(regulier))} karşısında ${euro0(vpb(management))}.`,
+    bA: `Vergi öncesi ticari kâr ${euro0(commercieel)}, götürü vergisel tonaj kârı ${euro0(regulier)}; cari kurumlar vergisi ${euro0(vpb(regulier))}, efektif yük ${pct2(vpb(regulier) / commercieel)}.`,
+  },
+}[taal];
+const beschrijving = variant === 'management' ? W.bM : W.bA;
+---
+
+<figure class="tkaart" role="group" aria-label={beschrijving}>
+  {
+    variant === 'management' ? (
+      <>
+        <p class="tkaart__boven">{W.mBoven}</p>
+        <div class="tkaart__twee">
+          <div>
+            <p class="tkaart__label">{W.regulier}</p>
+            <p class="tkaart__bedrag tkaart__bedrag--zacht">{euro0(regulier)}</p>
+          </div>
+          <div>
+            <p class="tkaart__label">{W.management}</p>
+            <p class="tkaart__bedrag">{euro0(management)}</p>
+          </div>
+        </div>
+        <div class="tkaart__stapel" aria-hidden="true">
+          <span class="tkaart__vul" style="width:25%" />
+        </div>
+        <ul class="tkaart__legenda">
+          <li><i class="tkaart__i1" /> {W.belastbaar} <strong>{p25}</strong></li>
+          <li><i class="tkaart__i2" /> {W.vermindering} <strong>{p75}</strong></li>
+        </ul>
+        <div class="tkaart__twee tkaart__twee--lijn">
+          <div>
+            <p class="tkaart__label">{W.vpbRegulier}</p>
+            <p class="tkaart__klein">{euro0(vpb(regulier))}</p>
+          </div>
+          <div>
+            <p class="tkaart__label">{W.vpbManagement}</p>
+            <p class="tkaart__klein">{euro0(vpb(management))}</p>
+          </div>
+        </div>
+        <figcaption class="tkaart__noot">{W.mNoot}</figcaption>
+      </>
+    ) : (
+      <>
+        <p class="tkaart__titel">{W.aTitel}</p>
+        <p class="tkaart__boven">{W.aBoven}</p>
+        <div class="tkaart__balk">
+          <div class="tkaart__balkkop"><span>{W.commercieel}</span><strong>{euro0(commercieel)}</strong></div>
+          <div class="tkaart__baan"><span class="tkaart__vul" style="width:100%" /></div>
+        </div>
+        <div class="tkaart__balk">
+          <div class="tkaart__balkkop"><span>{W.fiscaal}</span><strong>{euro0(regulier)}</strong></div>
+          <div class="tkaart__baan"><span class="tkaart__vul tkaart__vul--zeegroen" style={`width:${breedte}%`} /></div>
+        </div>
+        <div class="tkaart__twee tkaart__twee--lijn">
+          <div>
+            <p class="tkaart__label">{W.actueel}</p>
+            <p class="tkaart__klein">{euro0(vpb(regulier))}</p>
+          </div>
+          <div>
+            <p class="tkaart__label">{W.druk}</p>
+            <p class="tkaart__klein">{pct2(vpb(regulier) / commercieel)}</p>
+          </div>
+        </div>
+        <figcaption class="tkaart__noot">{W.aNoot}</figcaption>
+      </>
+    )
+  }
+</figure>
+
+<style>
+  .tkaart { margin: 2em 0; padding: 24px 26px; border: 1px solid var(--rand); border-radius: 18px; background: #fff; }
+  .tkaart p { margin: 0 !important; }
+  .tkaart__titel { font-family: var(--font-kop); font-size: 1.45rem; font-weight: 600; color: var(--petrol-dark); line-height: 1.2; }
+  .tkaart__boven { font-size: 0.9rem; color: var(--tekst-3); margin-top: 4px !important; }
+  .tkaart__twee { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  .tkaart__twee--lijn { border-top: 1px solid var(--rand); padding-top: 16px; margin-top: 20px; }
+  .tkaart__label { font-size: 0.9rem; color: var(--tekst-3); }
+  .tkaart__bedrag { font-family: var(--font-kop); font-weight: 600; font-size: clamp(1.9rem, 5vw, 2.6rem); color: var(--petrol); line-height: 1.15; }
+  .tkaart__bedrag--zacht { color: var(--petrol-dark); }
+  .tkaart__klein { font-family: var(--font-kop); font-weight: 600; font-size: 1.6rem; color: var(--petrol-dark); }
+  .tkaart__stapel, .tkaart__baan { height: 18px; border-radius: 999px; background: var(--mint); overflow: hidden; margin-top: 16px; }
+  .tkaart__baan { margin-top: 8px; }
+  .tkaart__vul { display: block; height: 100%; background: var(--petrol); border-radius: 999px; }
+  .tkaart__vul--zeegroen { background: var(--zeegroen); }
+  .tkaart__legenda { list-style: none; margin: 12px 0 0 !important; padding: 0 !important; display: grid; gap: 6px; }
+  .tkaart__legenda li { margin: 0 !important; display: flex; align-items: center; gap: 8px; font-size: 0.95rem; }
+  .tkaart__legenda li::before { display: none; }
+  .tkaart__legenda i { width: 10px; height: 10px; border-radius: 50%; }
+  .tkaart__i1 { background: var(--petrol); }
+  .tkaart__i2 { background: var(--mint); border: 1px solid var(--zeegroen); }
+  .tkaart__legenda strong { margin-left: auto; }
+  .tkaart__balk { margin-top: 18px; }
+  .tkaart__balkkop { display: flex; justify-content: space-between; gap: 12px; font-size: 0.95rem; }
+  .tkaart__balkkop strong { white-space: nowrap; }
+  .tkaart__noot { margin-top: 16px; font-size: 0.86rem; color: var(--tekst-3); }
+  @media (max-width: 560px) { .tkaart { padding: 20px 18px; } .tkaart__twee { grid-template-columns: 1fr; } }
+</style>

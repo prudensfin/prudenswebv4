@@ -1,0 +1,117 @@
+---
+/** Tool "Overzicht btw-aangifte: uiterste aangifte- en betaaldatums". Berekening in de browser; drietalig. */
+import '../../styles/rekenhulp.css';
+import { ALGEMENE_GRONDSLAGEN } from '../../lib/rekenhulpen/register';
+import type { Taal } from '../../lib/rekenhulpen/taal';
+interface Props { taal?: Taal }
+const { taal = 'nl' } = Astro.props;
+const uid = `btwk-${Math.random().toString(36).slice(2, 8)}`;
+const T = {
+  nl: {
+    soort: 'Planner', titel: 'Planner btw-aangifte: uiterste aangifte- en betaaldatums', intro: 'Zie per aangiftetijdvak wanneer uw btw-aangifte en de betaling uiterlijk binnen moeten zijn bij de Belastingdienst.',
+    jaar: 'Jaar', tijdvak: 'Aangiftetijdvak', maand: 'Maand', kwartaal: 'Kwartaal', jaarTv: 'Jaar',
+    kolTijdvak: 'Tijdvak', kolPeriode: 'Periode', kolUiterlijk: 'Aangifte en betaling uiterlijk binnen', kw: 'Kwartaal',
+    volgende: 'Eerstvolgende termijn', geen: 'Alle termijnen van dit jaar liggen in het verleden.',
+    regel: 'Regel: aangifte en betaling moeten binnen zijn op de laatste dag van de maand na het tijdvak; bij een jaaraangifte uiterlijk 31 maart van het volgende jaar. Het geld moet op die dag op de rekening van de Belastingdienst staan.',
+    disclaimer: 'Uitgangspunten: de termijnen zoals de Belastingdienst die publiceert; het tijdvak staat in uw beschikking van de Belastingdienst (meestal kwartaal). Via boekhoudsoftware kunt u vanaf de 24e van de laatste maand van het tijdvak aangifte doen. Niet meegenomen: de opgaaf ICP, aangiften via het eenloketsysteem (OSS/IOSS), suppleties en uitstel. Er worden geen gegevens opgeslagen of verzonden.',
+  },
+  en: {
+    soort: 'Planner', titel: 'VAT return planner: filing and payment deadlines', intro: 'See for each return period when your VAT return and payment must reach the Tax Administration.',
+    jaar: 'Year', tijdvak: 'Return period', maand: 'Month', kwartaal: 'Quarter', jaarTv: 'Year',
+    kolTijdvak: 'Period', kolPeriode: 'Dates', kolUiterlijk: 'Return and payment due by', kw: 'Quarter',
+    volgende: 'Next deadline', geen: 'All deadlines of this year are in the past.',
+    regel: 'Rule: the return and payment must arrive by the last day of the month following the period; for an annual return by 31 March of the following year. The money must be in the Tax Administration’s account on that day.',
+    disclaimer: 'Assumptions: the deadlines as published by the Tax Administration; your return period is stated in the decision you received (usually quarterly). Using accounting software you can file from the 24th of the last month of the period. Not included: the EC sales list (ICP), returns via the One Stop Shop (OSS/IOSS), corrections and extensions. No data is stored or sent.',
+  },
+  tr: {
+    soort: 'Planlayıcı', titel: 'KDV beyannamesi planlayıcısı: beyan ve ödeme son tarihleri', intro: 'Her beyan dönemi için KDV beyannamenizin ve ödemenin Vergi İdaresi’ne en geç ne zaman ulaşması gerektiğini görün.',
+    jaar: 'Yıl', tijdvak: 'Beyan dönemi', maand: 'Aylık', kwartaal: 'Üç aylık', jaarTv: 'Yıllık',
+    kolTijdvak: 'Dönem', kolPeriode: 'Tarihler', kolUiterlijk: 'Beyan ve ödeme son tarihi', kw: 'Çeyrek',
+    volgende: 'Bir sonraki son tarih', geen: 'Bu yılın tüm son tarihleri geçmişte kaldı.',
+    regel: 'Kural: beyan ve ödeme, dönemi izleyen ayın son gününe kadar ulaşmalıdır; yıllık beyanda izleyen yılın 31 Mart tarihine kadar. Para o gün Vergi İdaresi’nin hesabında olmalıdır.',
+    disclaimer: 'Varsayımlar: Vergi İdaresi’nin yayımladığı son tarihler; beyan döneminiz Vergi İdaresi’nden aldığınız kararda belirtilir (genellikle üç aylık). Muhasebe yazılımıyla dönemin son ayının 24’ünden itibaren beyanda bulunabilirsiniz. Dikkate alınmayanlar: AB içi teslim bildirimi (ICP), tek durak sistemi (OSS/IOSS) beyanları, düzeltmeler ve erteleme. Hiçbir veri saklanmaz veya gönderilmez.',
+  },
+}[taal];
+---
+
+<section class="rekenhulp" data-rekenhulp="btw-aangifte" data-taal={taal} data-t={JSON.stringify({ kw: T.kw, jaar: T.jaarTv, geen: T.geen })} aria-labelledby={`${uid}-titel`}>
+  <div class="rekenhulp__kop">
+    <p class="rekenhulp__soort">{T.soort}</p>
+    <h3 id={`${uid}-titel`} class="rekenhulp__titel">{T.titel}</h3>
+    <p class="rh-inleiding">{T.intro}</p>
+  </div>
+
+  <fieldset class="rekenhulp__jaren">
+    <legend class="sr-only">{T.jaar}</legend>
+    <label><input type="radio" name={`${uid}-jaar`} value="2026" /><span>2026</span></label>
+    <label><input type="radio" name={`${uid}-jaar`} value="2027" checked /><span>2027</span></label>
+  </fieldset>
+
+  <div class="rekenhulp__invoer">
+    <fieldset class="rh-keuze">
+      <legend>{T.tijdvak}</legend>
+      <label><input type="radio" name={`${uid}-tv`} value="maand" /><span>{T.maand}</span></label>
+      <label><input type="radio" name={`${uid}-tv`} value="kwartaal" checked /><span>{T.kwartaal}</span></label>
+      <label><input type="radio" name={`${uid}-tv`} value="jaar" /><span>{T.jaarTv}</span></label>
+    </fieldset>
+  </div>
+
+  <div class="rekenhulp__uitkomst" aria-live="polite">
+    <p class="rh-kern__label">{T.volgende}</p>
+    <p class="rh-kern__bedrag" data-uit="volgende"></p>
+    <table class="rh-tabel">
+      <thead><tr><th scope="col">{T.kolTijdvak}</th><th scope="col">{T.kolPeriode}</th><th scope="col">{T.kolUiterlijk}</th></tr></thead>
+      <tbody data-rijen></tbody>
+    </table>
+    <p class="rh-toelichting">{T.regel}</p>
+  </div>
+
+  <p class="rekenhulp__disclaimer">{ALGEMENE_GRONDSLAGEN[taal]} {T.disclaimer}</p>
+</section>
+
+<style>
+  .rekenhulp [data-rijen] td:last-child { font-weight: 600; }
+  .rekenhulp :global(tr.is-volgende) td, .rekenhulp :global(tr.is-volgende) th { color: var(--petrol-dark); background: var(--mint); }
+  .rekenhulp :global(tr.is-voorbij) { opacity: 0.55; }
+</style>
+
+<script>
+  import { aangiftekalender, volgendeTermijn, type Tijdvak } from '../../lib/rekenhulpen/btw';
+  import { datum, maandnaam, type Taal } from '../../lib/rekenhulpen/taal';
+
+  document.querySelectorAll<HTMLElement>('[data-rekenhulp="btw-aangifte"]').forEach((el) => {
+    const taal = (el.dataset.taal ?? 'nl') as Taal;
+    const t = JSON.parse(el.dataset.t ?? '{}');
+    const nu = new Date();
+    const vandaag = new Date(Date.UTC(nu.getFullYear(), nu.getMonth(), nu.getDate()));
+    const huidig = el.querySelector<HTMLInputElement>(`input[name$="-jaar"][value="${nu.getFullYear()}"]`);
+    if (huidig) huidig.checked = true;
+    const hoofd = (s: string) => s.charAt(0).toLocaleUpperCase() + s.slice(1);
+    function update() {
+      const jaar = Number(el.querySelector<HTMLInputElement>('input[name$="-jaar"]:checked')!.value);
+      const tv = el.querySelector<HTMLInputElement>('input[name$="-tv"]:checked')!.value as Tijdvak;
+      const lijst = aangiftekalender(jaar, tv);
+      const volgende = volgendeTermijn(lijst, vandaag);
+      const tbody = el.querySelector<HTMLElement>('[data-rijen]')!;
+      tbody.replaceChildren();
+      for (const r of lijst) {
+        const naam = tv === 'maand' ? hoofd(maandnaam(taal, r.index)) : tv === 'kwartaal' ? `${t.kw} ${r.index + 1}` : `${t.jaar} ${jaar}`;
+        const tr = document.createElement('tr');
+        if (r === volgende) tr.classList.add('is-volgende');
+        else if (r.uiterlijk < vandaag) tr.classList.add('is-voorbij');
+        const th = document.createElement('th');
+        th.scope = 'row';
+        th.textContent = naam;
+        const p = document.createElement('td');
+        p.textContent = `${datum(taal, r.begin, true)} – ${datum(taal, r.einde, true)}`;
+        const u = document.createElement('td');
+        u.textContent = datum(taal, r.uiterlijk);
+        tr.append(th, p, u);
+        tbody.append(tr);
+      }
+      el.querySelector<HTMLElement>('[data-uit="volgende"]')!.textContent = volgende ? datum(taal, volgende.uiterlijk) : t.geen;
+    }
+    el.querySelectorAll('input').forEach((i) => i.addEventListener('input', update));
+    update();
+  });
+</script>

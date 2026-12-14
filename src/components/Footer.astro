@@ -1,0 +1,153 @@
+---
+import { t, pathFor, CATEGORY_IDS, type Lang } from '../i18n';
+import { company } from '../config/site';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const c = t(lang);
+const year = new Date().getFullYear();
+const kb = pathFor(lang, { type: 'knowledge' });
+---
+
+<footer class="voet">
+  <div class="container">
+    <div class="voet__raster">
+      <div class="voet__merk">
+        <img src="/brand/prudens-logo-wit.svg" alt="Prudens" width="313" height="72" loading="lazy" />
+        <p>{c.footer.tagline}</p>
+      </div>
+      <div>
+        <h2>{c.footer.servicesTitle}</h2>
+        <ul>
+          {
+            c.services.list.map((s) => (
+              <li>
+                <a href={pathFor(lang, { type: 'service', id: s.id })}>{s.title}</a>
+              </li>
+            ))
+          }
+          <li>
+            <a href={pathFor(lang, { type: 'digital' })}>{c.digital.title}</a>
+          </li>
+          {
+            c.partner.emphasis && (
+              <li>
+                <a href={`${pathFor(lang, { type: 'service', id: 'internationaal' })}#dutch-expert-payroll`}>{c.partner.navLabel}</a>
+              </li>
+            )
+          }
+        </ul>
+      </div>
+      <div>
+        <h2>{c.footer.sectorsTitle}</h2>
+        <ul>
+          {
+            c.sectors.list.map((s) => (
+              <li>
+                <a href={pathFor(lang, { type: 'sector', id: s.id })}>{s.name}</a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div>
+        <h2>{c.footer.knowledgeTitle}</h2>
+        <ul>
+          {
+            CATEGORY_IDS.map((cat) => (
+              <li>
+                <a href={`${kb}?onderwerp=${cat}`}>{c.knowledge.categories[cat]}</a>
+              </li>
+            ))
+          }
+          <li>
+            <a href={pathFor(lang, { type: 'tools' })}>{c.nav.tools}</a>
+          </li>
+        </ul>
+      </div>
+      <div>
+        <h2>{c.footer.contactTitle}</h2>
+        <address>
+          {company.legalName}<br />
+          {company.address.map((r) => (<>{r}<br /></>))}
+          <a href={`tel:${company.phoneHref}`}>{company.phone}</a><br />
+          <a href={`mailto:${company.email}`}>{company.email}</a><br />
+          {c.footer.kvk} {company.kvk}
+        </address>
+      </div>
+    </div>
+    <p class="voet__onder">
+      <span>© {year} {company.legalName}</span>
+      <a href={pathFor(lang, { type: 'privacy' })}>{c.footer.privacy}</a>
+      <a href={pathFor(lang, { type: 'terms' })}>{c.footer.terms}</a>
+      <a href={pathFor(lang, { type: 'disclaimer' })}>{c.footer.disclaimer}</a>
+    </p>
+  </div>
+</footer>
+
+<style>
+  .voet {
+    background: var(--petrol-dark);
+    color: #cfe6e3;
+    padding: 64px 0 32px;
+    font-size: 14px;
+  }
+  .voet__raster {
+    display: grid;
+    grid-template-columns: 1.8fr repeat(4, 1fr);
+    gap: 40px;
+  }
+  @media (max-width: 1000px) {
+    .voet__raster {
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    }
+  }
+  .voet__merk img {
+    height: 72px;
+    width: auto;
+  }
+  .voet__merk p {
+    margin: 18px 0 0;
+    line-height: 1.6;
+    max-width: 280px;
+  }
+  h2 {
+    margin: 0 0 14px;
+    font-size: 15px;
+    color: var(--wit);
+    font-family: var(--font-tekst);
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    line-height: 2;
+  }
+  a {
+    color: #cfe6e3;
+    text-decoration: none;
+  }
+  a:hover {
+    color: var(--wit);
+    text-decoration: underline;
+  }
+  address {
+    font-style: normal;
+    line-height: 2;
+  }
+  .voet__onder {
+    margin: 48px 0 0;
+    padding-top: 24px;
+    border-top: 1px solid #1e5657;
+    font-size: 13px;
+    color: #a9cfcb;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+  }
+  .voet__onder a {
+    color: #a9cfcb;
+  }
+</style>

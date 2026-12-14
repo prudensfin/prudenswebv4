@@ -1,0 +1,125 @@
+---
+/** Tool "Berekening bijtelling auto van de zaak". Berekening in de browser; drietalig. */
+import '../../styles/rekenhulp.css';
+import { ALGEMENE_GRONDSLAGEN } from '../../lib/rekenhulpen/register';
+import type { Taal } from '../../lib/rekenhulpen/taal';
+interface Props { taal?: Taal }
+const { taal = 'nl' } = Astro.props;
+const uid = `bt-${Math.random().toString(36).slice(2, 8)}`;
+const T = {
+  nl: {
+    soort: 'Rekenhulp', titel: 'Berekening bijtelling auto van de zaak: wat kost het netto?', intro: 'Bereken de bijtelling voor privégebruik van een auto van de zaak en wat die u netto per maand kost.',
+    jaar: 'Belastingjaar', voorlopig: 'voorlopig', waarde: 'Cataloguswaarde inclusief btw en bpm', type: 'Soort auto', ev: 'Volledig elektrisch (geen CO2-uitstoot)', fossiel: 'Benzine, diesel of hybride',
+    toelating: 'Jaar van eerste toelating', bijdrage: 'Eigen bijdrage voor privégebruik (€ per jaar)', loon: 'Uw bruto jaarloon zonder bijtelling (€)',
+    bijtelling: 'Bijtelling per jaar', netto: 'Netto kosten per maand', rijen: ['Bijtelling tot de grens', 'Bijtelling boven de grens (22%)', 'Bijtelling vóór eigen bijdrage', 'Effectief bijtellingspercentage', 'Extra belasting per jaar'],
+    disclaimer: 'Uitgangspunten: auto het hele jaar beschikbaar, meer dan 500 kilometer privé per jaar, werknemer jonger dan de AOW-leeftijd zonder ander inkomen. Het percentage van het jaar van eerste toelating geldt 60 maanden; daarna geldt een nieuw percentage. Niet meegenomen: auto’s ouder dan 15 jaar, auto’s op waterstof of met zonnecellen, de pseudo-eindheffing voor werkgevers en de bijtelling voor DGA’s en ondernemers in de inkomstenbelasting. Er worden geen gegevens opgeslagen of verzonden.',
+    vl: '2027: korting voor auto’s zonder CO2-uitstoot 2% tot een cataloguswaarde van € 30.000 (bijtelling 20%) volgens de bijlage bij de Nieuwsbrief Loonheffingen 2027 (voorlopig).',
+  },
+  en: {
+    soort: 'Calculator', titel: 'Calculate the company car benefit: what does it cost net?', intro: 'Calculate the taxable benefit for private use of a company car and what it costs you net per month.',
+    jaar: 'Tax year', voorlopig: 'provisional', waarde: 'List price including VAT and BPM', type: 'Type of car', ev: 'Fully electric (zero CO2 emissions)', fossiel: 'Petrol, diesel or hybrid',
+    toelating: 'Year of first registration', bijdrage: 'Personal contribution for private use (€ per year)', loon: 'Your gross annual salary without the benefit (€)',
+    bijtelling: 'Taxable benefit per year', netto: 'Net cost per month', rijen: ['Benefit up to the cap', 'Benefit above the cap (22%)', 'Benefit before personal contribution', 'Effective benefit percentage', 'Additional tax per year'],
+    disclaimer: 'Assumptions: car available for the full year, more than 500 private kilometres per year, employee below state pension age with no other income. The percentage of the year of first registration applies for 60 months; after that a new percentage applies. Not included: cars older than 15 years, hydrogen and solar-cell cars, the pseudo final levy for employers and the benefit for DGAs and entrepreneurs in income tax. No data is stored or sent.',
+    vl: '2027: discount for zero-emission cars of 2% up to a list price of € 30,000 (benefit 20%) according to the annex to the Payroll Tax Newsletter 2027 (provisional).',
+  },
+  tr: {
+    soort: 'Hesaplama', titel: 'Şirket aracı ek gelir (bijtelling) hesaplama: net maliyeti ne?', intro: 'Şirket aracının özel kullanımı için ek geliri ve bunun size aylık net maliyetini hesaplayın.',
+    jaar: 'Vergi yılı', voorlopig: 'geçici', waarde: 'KDV ve BPM dahil katalog değeri', type: 'Araç türü', ev: 'Tamamen elektrikli (CO2 emisyonu yok)', fossiel: 'Benzinli, dizel veya hibrit',
+    toelating: 'İlk tescil yılı', bijdrage: 'Özel kullanım için kendi katkınız (yıllık €)', loon: 'Ek gelir hariç brüt yıllık ücretiniz (€)',
+    bijtelling: 'Yıllık ek gelir', netto: 'Aylık net maliyet', rijen: ['Sınıra kadar ek gelir', 'Sınırın üzerindeki ek gelir (%22)', 'Kendi katkı öncesi ek gelir', 'Efektif ek gelir oranı', 'Yıllık ek vergi'],
+    disclaimer: 'Varsayımlar: araç tüm yıl kullanılabilir, yılda 500 kilometreden fazla özel kullanım, emeklilik (AOW) yaşının altında ve başka geliri olmayan çalışan. İlk tescil yılının oranı 60 ay geçerlidir; sonrasında yeni bir oran uygulanır. Dikkate alınmayanlar: 15 yaşından eski araçlar, hidrojenli veya güneş panelli araçlar, işverenler için sözde nihai vergi ve gelir vergisinde DGA’lar ile girişimciler için ek gelir. Hiçbir veri saklanmaz veya gönderilmez.',
+    vl: '2027: Bordro Vergileri Bülteni 2027 ekine göre CO2 emisyonsuz araçlar için 30.000 € katalog değerine kadar %2 indirim (ek gelir %20) (geçici).',
+  },
+}[taal];
+const jaren = [2027, 2026, 2025, 2024, 2023, 2022];
+---
+
+<section class="rekenhulp" data-rekenhulp="bijtelling" data-taal={taal} aria-labelledby={`${uid}-titel`}>
+  <div class="rekenhulp__kop">
+    <p class="rekenhulp__soort">{T.soort}</p>
+    <h3 id={`${uid}-titel`} class="rekenhulp__titel">{T.titel}</h3>
+    <p class="rh-inleiding">{T.intro}</p>
+  </div>
+
+  <fieldset class="rekenhulp__jaren">
+    <legend class="sr-only">{T.jaar}</legend>
+    <label><input type="radio" name={`${uid}-jaar`} value="2026" /><span>2026</span></label>
+    <label><input type="radio" name={`${uid}-jaar`} value="2027" checked /><span>2027 <small>({T.voorlopig})</small></span></label>
+  </fieldset>
+
+  <div class="rekenhulp__invoer">
+    <div class="rh-veld">
+      <label for={`${uid}-w`}>{T.waarde}</label>
+      <output for={`${uid}-w`} class="rh-veld__waarde rh-veld__waarde--groot" data-uit="waarde"></output>
+      <input type="range" id={`${uid}-w`} data-in="waarde" min="15000" max="150000" step="500" value="45000" />
+    </div>
+    <fieldset class="rh-keuze">
+      <legend>{T.type}</legend>
+      <label><input type="radio" name={`${uid}-type`} value="ev" checked /> {T.ev}</label>
+      <label><input type="radio" name={`${uid}-type`} value="fossiel" /> {T.fossiel}</label>
+    </fieldset>
+    <div class="rh-raster">
+      <div class="rh-veld rh-veld--klein" data-toelating>
+        <label for={`${uid}-t`}>{T.toelating}</label>
+        <select id={`${uid}-t`} data-in="toelating">{jaren.map((j) => <option value={j}>{j}</option>)}</select>
+      </div>
+      <div class="rh-veld rh-veld--klein"><label for={`${uid}-b`}>{T.bijdrage}</label><input type="number" id={`${uid}-b`} data-in="bijdrage" min="0" step="100" value="0" inputmode="numeric" /></div>
+      <div class="rh-veld rh-veld--klein"><label for={`${uid}-l`}>{T.loon}</label><input type="number" id={`${uid}-l`} data-in="loon" min="0" step="1000" value="60000" inputmode="numeric" /></div>
+    </div>
+  </div>
+
+  <div class="rekenhulp__uitkomst" aria-live="polite">
+    <div class="rh-vergelijk">
+      <div><p class="rh-kern__label">{T.bijtelling}</p><p class="rh-kern__bedrag rh-kern__bedrag--zacht" data-uit="bijtelling"></p></div>
+      <div><p class="rh-kern__label">{T.netto}</p><p class="rh-kern__bedrag" data-uit="netto"></p></div>
+    </div>
+    <table class="rh-tabel">
+      <tbody>{T.rijen.map((r, i) => <tr><th scope="row">{r}</th><td data-uit={`r${i}`}></td></tr>)}</tbody>
+    </table>
+  </div>
+
+  <p class="rekenhulp__disclaimer">{ALGEMENE_GRONDSLAGEN[taal]} {T.disclaimer}</p>
+  <p class="rh-voorlopig" data-uit="voorlopig" hidden>{T.vl}</p>
+</section>
+
+<style>
+  .rekenhulp select { width: 100%; padding: 12px 16px; border: 1px solid var(--rand-2); border-radius: 12px; font: inherit; color: var(--tekst); background: var(--achtergrond); }
+  .rekenhulp [data-toelating][hidden] { display: none; }
+</style>
+
+<script>
+  import { bijtelling } from '../../lib/rekenhulpen/loon-vermogen';
+  import type { Jaar } from '../../lib/rekenhulpen/personeel-fiscaal';
+  import { euro, pct, type Taal } from '../../lib/rekenhulpen/taal';
+
+  document.querySelectorAll<HTMLElement>('[data-rekenhulp="bijtelling"]').forEach((el) => {
+    const taal = (el.dataset.taal ?? 'nl') as Taal;
+    const e0 = (n: number) => euro(taal, n, 0);
+    const inp = (k: string) => el.querySelector<HTMLInputElement | HTMLSelectElement>(`[data-in="${k}"]`)!;
+    const num = (k: string) => Math.max(0, Number(inp(k).value) || 0);
+    const zet = (k: string, v: string) => (el.querySelector<HTMLElement>(`[data-uit="${k}"]`)!.textContent = v);
+    function update() {
+      const jaar = Number(el.querySelector<HTMLInputElement>('input[name$="-jaar"]:checked')!.value) as Jaar;
+      const ev = el.querySelector<HTMLInputElement>('input[name$="-type"]:checked')!.value === 'ev';
+      const sel = inp('toelating') as HTMLSelectElement;
+      [...sel.options].forEach((o) => (o.disabled = Number(o.value) > jaar));
+      if (Number(sel.value) > jaar) sel.value = String(jaar);
+      el.querySelector<HTMLElement>('[data-toelating]')!.hidden = !ev;
+      const r = inp('waarde') as HTMLInputElement;
+      r.style.setProperty('--vul', `${((+r.value - +r.min) / (+r.max - +r.min)) * 100}%`);
+      const u = bijtelling({ belastingjaar: jaar, cataloguswaarde: +r.value, emissievrij: ev, toelating: Number(sel.value), eigenBijdrage: num('bijdrage'), loon: num('loon') });
+      zet('waarde', e0(+r.value));
+      zet('bijtelling', e0(u.bijtelling));
+      zet('netto', e0(u.nettoPerMaand));
+      zet('r0', e0(u.laag));
+      zet('r1', e0(u.hoog));
+      zet('r2', e0(u.bijtellingBruto));
+      zet('r3', pct(taal, u.pctEffectief, 1));
+      zet('r4', e0(u.belastingExtra));
+      el.querySelector<HTMLElement>('[data-uit="voorlopig"]')!.hidden = !(ev && Number(sel.value) === 2027);
+    }
+    el.querySelectorAll('input, select').forEach((i) => i.addEventListener('input', update));
+    update();
+  });
+</script>

@@ -1,0 +1,89 @@
+---
+import { euro, type Taal } from '../../lib/rekenhulpen/taal';
+/** Gestapelde balk "van brutoloon naar totale kosten", met legenda en totalen. */
+export interface Segment {
+  label: string;
+  bedrag: number;
+}
+interface Props {
+  bovenschrift?: string;
+  linksLabel: string;
+  linksWaarde: string;
+  rechtsLabel: string;
+  rechtsWaarde: string;
+  segmenten: Segment[];
+  totaalLabel?: string;
+  totaalWaarde?: string;
+  voetnoot?: string;
+  taal?: Taal;
+}
+const { bovenschrift, linksLabel, linksWaarde, rechtsLabel, rechtsWaarde, segmenten, totaalLabel, totaalWaarde, voetnoot, taal = 'nl' } =
+  Astro.props;
+const som = segmenten.reduce((s, x) => s + x.bedrag, 0) || 1;
+const euro2 = (n: number) => euro(taal, n, 2);
+const opbouw = { nl: 'Kostenopbouw', en: 'Cost breakdown', tr: 'Maliyet dağılımı' }[taal];
+const beschrijving = segmenten.map((s) => `${s.label} ${euro2(s.bedrag)}`).join(', ');
+---
+
+<figure class="kostenbalk" role="group" aria-label={`${opbouw}: ${beschrijving}`}>
+  {bovenschrift && <p class="kostenbalk__boven">{bovenschrift}</p>}
+  <div class="kostenbalk__kern">
+    <div>
+      <p class="kostenbalk__label">{linksLabel}</p>
+      <p class="kostenbalk__getal">{linksWaarde}</p>
+    </div>
+    <div>
+      <p class="kostenbalk__label">{rechtsLabel}</p>
+      <p class="kostenbalk__getal kostenbalk__getal--accent">{rechtsWaarde}</p>
+    </div>
+  </div>
+  <div class="kostenbalk__balk" aria-hidden="true">
+    {segmenten.map((s, i) => s.bedrag > 0 && <span class={`kb-kleur-${i}`} style={`width:${(s.bedrag / som) * 100}%`} />)}
+  </div>
+  <ul class="kostenbalk__legenda">
+    {
+      segmenten.map((s, i) => (
+        <li>
+          <span class={`kostenbalk__bol kb-kleur-${i}`} aria-hidden="true" />
+          <span class="kostenbalk__naam">{s.label}</span>
+          <span class="kostenbalk__bedrag">{euro2(s.bedrag)}</span>
+        </li>
+      ))
+    }
+  </ul>
+  {
+    totaalLabel && (
+      <p class="kostenbalk__totaal">
+        <span>{totaalLabel}</span>
+        <strong>{totaalWaarde}</strong>
+      </p>
+    )
+  }
+  {voetnoot && <p class="kostenbalk__voetnoot">{voetnoot}</p>}
+</figure>
+
+<style>
+  .kostenbalk { margin: 36px 0; padding: clamp(20px, 3.5vw, 32px); background: var(--wit); border: 1px solid var(--rand); border-radius: 18px; box-shadow: 0 10px 30px -22px rgba(8, 62, 63, 0.35); font-variant-numeric: lining-nums tabular-nums; }
+  .kostenbalk p { margin: 0; }
+  .kostenbalk__boven { font-size: 0.86rem; color: var(--tekst-3); }
+  .kostenbalk__kern { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; }
+  .kostenbalk__label { font-size: 0.86rem; color: var(--tekst-3); }
+  .kostenbalk__getal { font-family: var(--font-kop); font-weight: 600; font-size: clamp(2rem, 5vw, 2.8rem); line-height: 1.1; color: var(--tekst); }
+  .kostenbalk__getal--accent { color: var(--petrol); }
+  .kostenbalk__balk { display: flex; height: 22px; margin-top: 18px; border-radius: 999px; overflow: hidden; background: var(--mint); }
+  .kostenbalk__balk span { height: 100%; }
+  .kostenbalk__legenda { list-style: none; margin: 18px 0 0 !important; padding: 0 !important; }
+  .kostenbalk__legenda li { display: flex; align-items: center; gap: 10px; padding: 8px 0 !important; margin: 0 !important; border-bottom: 1px solid var(--rand); }
+  .kostenbalk__legenda li::before { display: none; }
+  .kostenbalk__bol { width: 12px; height: 12px; border-radius: 50%; flex: 0 0 12px; }
+  .kostenbalk__naam { flex: 1; }
+  .kostenbalk__bedrag { white-space: nowrap; }
+  .kostenbalk__totaal { display: flex; justify-content: space-between; gap: 12px; margin-top: 16px !important; font-size: 1.05rem; }
+  .kostenbalk__totaal strong { color: var(--petrol-dark); }
+  .kostenbalk__voetnoot { margin-top: 10px !important; font-size: 0.82rem; color: var(--tekst-3); }
+  .kb-kleur-0 { background: var(--petrol-dark); }
+  .kb-kleur-1 { background: var(--petrol); }
+  .kb-kleur-2 { background: #3e8f8b; }
+  .kb-kleur-3 { background: var(--zeegroen); }
+  .kb-kleur-4 { background: var(--zeegroen-licht); }
+</style>

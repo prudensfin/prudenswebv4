@@ -1,0 +1,101 @@
+---
+/** Tool "Berekening TCE en break-even per schip". Berekening in de browser; drietalig. */
+import '../../styles/rekenhulp.css';
+import { ALGEMENE_GRONDSLAGEN } from '../../lib/rekenhulpen/register';
+import type { Taal } from '../../lib/rekenhulpen/taal';
+interface Props { taal?: Taal }
+const { taal = 'nl' } = Astro.props;
+const uid = `tce-${Math.random().toString(36).slice(2, 8)}`;
+const T = {
+  nl: {
+    soort: 'Rekenhulp', titel: 'Berekening TCE en break-even per schip', intro: 'Bereken de time charter equivalent (TCE) van een reis en vergelijk die met de break-even dagopbrengst die nodig is om operationele kosten en kapitaalkosten te dekken.',
+    reis: 'Reis', vracht: 'Vrachtinkomsten van de reis', reiskosten: 'Reiskosten (brandstof, havengelden, kanaalgelden, commissies)', dagen: 'Reisduur in dagen (inclusief ballast)',
+    schip: 'Schip per jaar', opex: 'Operationele kosten (OPEX): bemanning, onderhoud, verzekering, voorraden, management', kapitaal: 'Kapitaalkosten: afschrijving en rente', offhire: 'Off-hire dagen per jaar (dok, reparatie, wachten)',
+    tce: 'TCE per dag', opexDag: 'OPEX per verdienende dag', kapDag: 'Kapitaalkosten per verdienende dag', be: 'Break-even TCE per dag', marge: 'Marge per dag', jaar: 'Resultaat per jaar bij deze TCE', verdien: 'Verdienende dagen per jaar',
+    hint: 'Bij een time charter is de dagelijkse hire (na commissie) al de TCE; vul dan de hire maal het aantal dagen in als vrachtinkomsten en laat de reiskosten op nul.',
+    disclaimer: 'Uitgangspunten: TCE = (vrachtinkomsten − reiskosten) / reisdagen; OPEX en kapitaalkosten worden verdeeld over de verdienende dagen. Niet meegenomen: belastingen (bij het tonnageregime is de winst forfaitair), droogdokreserveringen naast de OPEX, valutaverschillen en wisselende marktomstandigheden over het jaar. Er worden geen gegevens opgeslagen of verzonden.',
+  },
+  en: {
+    soort: 'Calculator', titel: 'Calculate TCE and break-even per ship', intro: 'Calculate the time charter equivalent (TCE) of a voyage and compare it with the break-even daily earnings needed to cover operating costs and capital costs.',
+    reis: 'Voyage', vracht: 'Freight revenue for the voyage', reiskosten: 'Voyage costs (bunkers, port dues, canal dues, commissions)', dagen: 'Voyage duration in days (including ballast)',
+    schip: 'Ship per year', opex: 'Operating expenses (OPEX): crew, maintenance, insurance, stores, management', kapitaal: 'Capital costs: depreciation and interest', offhire: 'Off-hire days per year (drydock, repairs, waiting)',
+    tce: 'TCE per day', opexDag: 'OPEX per earning day', kapDag: 'Capital costs per earning day', be: 'Break-even TCE per day', marge: 'Margin per day', jaar: 'Result per year at this TCE', verdien: 'Earning days per year',
+    hint: 'Under a time charter the daily hire (net of commission) already is the TCE; enter hire times the number of days as freight revenue and leave voyage costs at zero.',
+    disclaimer: 'Assumptions: TCE = (freight revenue − voyage costs) / voyage days; OPEX and capital costs are spread over the earning days. Not included: taxes (under the tonnage tax regime profit is determined on a flat-rate basis), drydock provisions beyond OPEX, currency differences and changing market conditions over the year. No data is stored or sent.',
+  },
+  tr: {
+    soort: 'Hesaplama', titel: 'Gemi başına TCE ve başabaş hesaplama', intro: 'Bir seferin zaman çarteri eşdeğerini (TCE) hesaplayın ve işletme giderleri ile sermaye maliyetlerini karşılamak için gereken başabaş günlük kazançla karşılaştırın.',
+    reis: 'Sefer', vracht: 'Seferin navlun geliri', reiskosten: 'Sefer giderleri (yakıt, liman ücretleri, kanal ücretleri, komisyonlar)', dagen: 'Sefer süresi (gün, balast dahil)',
+    schip: 'Yıllık gemi', opex: 'İşletme giderleri (OPEX): mürettebat, bakım, sigorta, malzeme, yönetim', kapitaal: 'Sermaye maliyetleri: amortisman ve faiz', offhire: 'Yıllık off-hire günleri (havuz, onarım, bekleme)',
+    tce: 'Günlük TCE', opexDag: 'Kazanç günü başına OPEX', kapDag: 'Kazanç günü başına sermaye maliyeti', be: 'Günlük başabaş TCE', marge: 'Günlük marj', jaar: 'Bu TCE ile yıllık sonuç', verdien: 'Yıllık kazanç günleri',
+    hint: 'Zaman çarterinde günlük kira (komisyon sonrası) zaten TCE’dir; navlun geliri olarak kira çarpı gün sayısını girin ve sefer giderlerini sıfır bırakın.',
+    disclaimer: 'Varsayımlar: TCE = (navlun geliri − sefer giderleri) / sefer günleri; OPEX ve sermaye maliyetleri kazanç günlerine dağıtılır. Dikkate alınmayanlar: vergiler (tonaj rejiminde kâr götürü belirlenir), OPEX dışındaki havuz karşılıkları, kur farkları ve yıl içinde değişen piyasa koşulları. Hiçbir veri saklanmaz veya gönderilmez.',
+  },
+}[taal];
+---
+
+<section class="rekenhulp" data-rekenhulp="tce" data-taal={taal} aria-labelledby={`${uid}-titel`}>
+  <div class="rekenhulp__kop">
+    <p class="rekenhulp__soort">{T.soort}</p>
+    <h3 id={`${uid}-titel`} class="rekenhulp__titel">{T.titel}</h3>
+    <p class="rh-inleiding">{T.intro}</p>
+  </div>
+
+  <div class="rekenhulp__invoer">
+    <p class="rh-kern__label">{T.reis}</p>
+    <div class="rh-raster">
+      <div class="rh-veld rh-veld--klein"><label for={`${uid}-v`}>{T.vracht}</label><input type="number" id={`${uid}-v`} data-in="vracht" min="0" step="10000" value="900000" inputmode="numeric" /></div>
+      <div class="rh-veld rh-veld--klein"><label for={`${uid}-r`}>{T.reiskosten}</label><input type="number" id={`${uid}-r`} data-in="reiskosten" min="0" step="10000" value="420000" inputmode="numeric" /></div>
+      <div class="rh-veld rh-veld--klein"><label for={`${uid}-d`}>{T.dagen}</label><input type="number" id={`${uid}-d`} data-in="dagen" min="1" step="1" value="35" inputmode="numeric" /></div>
+    </div>
+    <p class="rh-veld__hint">{T.hint}</p>
+    <p class="rh-kern__label">{T.schip}</p>
+    <div class="rh-raster">
+      <div class="rh-veld rh-veld--klein"><label for={`${uid}-o`}>{T.opex}</label><input type="number" id={`${uid}-o`} data-in="opex" min="0" step="10000" value="2400000" inputmode="numeric" /></div>
+      <div class="rh-veld rh-veld--klein"><label for={`${uid}-k`}>{T.kapitaal}</label><input type="number" id={`${uid}-k`} data-in="kapitaal" min="0" step="10000" value="1500000" inputmode="numeric" /></div>
+      <div class="rh-veld rh-veld--klein"><label for={`${uid}-h`}>{T.offhire}</label><input type="number" id={`${uid}-h`} data-in="offhire" min="0" max="364" step="1" value="15" inputmode="numeric" /></div>
+    </div>
+  </div>
+
+  <div class="rekenhulp__uitkomst" aria-live="polite">
+    <div class="rh-vergelijk">
+      <div><p class="rh-kern__label">{T.tce}</p><p class="rh-kern__bedrag" data-uit="tce"></p></div>
+      <div><p class="rh-kern__label">{T.be}</p><p class="rh-kern__bedrag rh-kern__bedrag--zacht" data-uit="be"></p></div>
+    </div>
+    <table class="rh-tabel">
+      <tbody>
+        <tr><th scope="row">{T.verdien}</th><td data-uit="verdien"></td></tr>
+        <tr><th scope="row">{T.opexDag}</th><td data-uit="opexDag"></td></tr>
+        <tr><th scope="row">{T.kapDag}</th><td data-uit="kapDag"></td></tr>
+        <tr><th scope="row">{T.marge}</th><td data-uit="marge"></td></tr>
+        <tr class="rh-tabel__nadruk"><th scope="row">{T.jaar}</th><td data-uit="jaar"></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="rekenhulp__disclaimer">{ALGEMENE_GRONDSLAGEN[taal]} {T.disclaimer}</p>
+</section>
+
+<script>
+  import { tceBreakEven } from '../../lib/rekenhulpen/scheepvaart';
+  import { euro, getal, type Taal } from '../../lib/rekenhulpen/taal';
+
+  document.querySelectorAll<HTMLElement>('[data-rekenhulp="tce"]').forEach((el) => {
+    const taal = (el.dataset.taal ?? 'nl') as Taal;
+    const e0 = (n: number) => euro(taal, n, 0);
+    const zet = (k: string, v: string) => (el.querySelector<HTMLElement>(`[data-uit="${k}"]`)!.textContent = v);
+    const num = (k: string) => Number(el.querySelector<HTMLInputElement>(`[data-in="${k}"]`)!.value) || 0;
+    function update() {
+      const u = tceBreakEven({ vracht: num('vracht'), reiskosten: num('reiskosten'), reisdagen: num('dagen') || 1, opexJaar: num('opex'), kapitaalJaar: num('kapitaal'), offHire: num('offhire') });
+      zet('tce', e0(u.tce));
+      zet('be', e0(u.breakEven));
+      zet('verdien', getal(taal, u.verdienDagen));
+      zet('opexDag', e0(u.opexDag));
+      zet('kapDag', e0(u.kapitaalDag));
+      zet('marge', e0(u.margeDag));
+      zet('jaar', e0(u.resultaatJaar));
+    }
+    el.querySelectorAll('input').forEach((i) => i.addEventListener('input', update));
+    update();
+  });
+</script>
